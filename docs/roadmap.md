@@ -18,8 +18,8 @@
   upvoting, reactions; load-tested at 200 clients with 200/200 votes
   acknowledged and 58x less fan-out than naive relaying.
 - **Phase 3 — RAG course-assistant** *(current)*: grounded, cited answers
-  streamed over the WebSocket channel. 3.1 ingestion is built; 3.2 query path
-  is next.
+  streamed over the WebSocket channel. 3.1 ingestion and the 3.2 query path
+  are built and deployed to dev; see "Phase 3 status" for what is verified.
 - **Phase 4 — Scale, observability, hardening**: dashboards, alarms, authz,
   DLQs, cost alarms.
 - **Phase 5 — Launch & polish**: pilot with real users; runbook; feedback.
@@ -118,6 +118,19 @@ Decisions in `docs/adr/0002-rag-storage-and-ingestion.md`.
 - [x] No VPC / NAT Gateway, asserted by a stack test
 - [x] Verified end to end against a deployed stage (`scripts/ingest-smoke.mjs`)
 
-**3.2 query path — designed, not started.** Assistant message types, async
-generator Lambda, streamed chunks, grounding threshold, semantic answer cache,
-FERPA-safe logging, `ASSISTANT_UNAVAILABLE` for sessions without a course.
+**3.2 query path — built, deployed to dev by CI (2026-11-17).** Decisions in
+`docs/adr/0003-assistant-query-path.md`; setup in `PHASE3.2-SETUP.md`.
+
+- [x] `askAssistant` on `$default`; async hand-off to the answer Lambda with ids only
+- [x] Streamed, cited answers to the asker only (`assistantStart/Delta/Done`)
+- [x] Grounding: score floor (no model call) plus a model-side sentinel
+- [x] Two-tier answer cache keyed on `corpusVersion`; cached replays stream the same way
+- [x] Presenter insights: counts and topics shared by 2+ askers, no identity
+- [x] Cost controls: 10 s cooldown, per-course daily cap, reserved concurrency
+- [x] FERPA posture: question text only in the ask record (30-day TTL, no `clientId`); typed logs
+- [x] Optional Bedrock Guardrail behind a switch (off by default)
+- [x] Eval set and runner (`npm run eval:rag`); chunk size cut to ~450 from measurement
+- [x] Live on dev before the cache: grounded answer, not-found, cooldown, no-course and privacy checks passed
+- [ ] Live check of the cache and insights (`scripts/assistant-smoke.mjs`) — needs Claude access on Bedrock
+- [ ] Answer-mode eval on dev (`npm run eval:rag -- --answers`) — same
+- [ ] Re-upload documents ingested before the chunk-size change

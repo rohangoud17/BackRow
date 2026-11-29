@@ -61,6 +61,7 @@ Adjacency-list pattern with three item shapes:
 | Creator quota | `ORG#<org>#CREATOR#<keyHash16>` | `QUOTA` | Courses created per creator key |
 | Ask | `ASK#<code>` | `Q#<queryId>` | Assistant question, status, outcome, metrics. 30-day TTL; no `clientId` |
 | Assistant budget | `ORG#<org>#COURSE#<course>#BUDGET#<yyyy-mm-dd>` | `COUNT` | Asks per course per UTC day |
+| Cached answer | `ORG#<org>#COURSE#<course>#ANS#V<corpusVersion>` | `Q#<sha256(normalized question)>` | Answer, sources, citations, hit count. 30-day TTL; no identity |
 
 **Why both a connection record and a membership edge.** Fan-out asks "every
 connection in session X", which the membership edges answer as a single Query
@@ -316,6 +317,7 @@ types inferred from them so a type and its validation cannot drift.
 | `broadcast` | `text` (≤2000 chars) | Phase 1 proof-of-life; Phase 2 adds typed poll/qa/reaction messages. |
 | `react` | `reaction` (index into `REACTION_EMOJI`) | Never acknowledged, not even when throttled. |
 | `askAssistant` | `text` (1–500 chars, trimmed) | Private question to the course assistant. One per client per 10 s. |
+| `getAssistantInsights` | — | Presenter only. Counts and shared topics for the session. |
 
 **Server → client.** Always pushed with `PostToConnection`, never returned from
 the handler — see the note below.
@@ -328,9 +330,10 @@ the handler — see the note below.
 | `presence` | `sessionCode`, `memberCount` |
 | `reactions` | `sessionCode`, `totals` (cumulative, per emoji), `sentAt` |
 | `assistantAccepted` | `queryId`, `requestId?` — asker only |
-| `assistantStart` | `queryId`, `sources[]` (`n`, `docId`, `title`, `page?`) — asker only |
+| `assistantStart` | `queryId`, `sources[]` (`n`, `docId`, `title`, `page?`), `cached` — asker only |
 | `assistantDelta` | `queryId`, `seq` (from 0), `text` — asker only |
-| `assistantDone` | `queryId`, `seq` (delta count), `outcome`, `citations[]` — asker only |
+| `assistantDone` | `queryId`, `seq` (delta count), `outcome` (`answered` / `not_found` / `refused` / `error`), `citations[]` — asker only |
+| `assistantInsights` | `asked`, `answered`, `notFound`, `failed`, `inProgress`, `topics[]` (`question`, `count`) — presenter only |
 | `error` | `code`, `message`, `requestId?` |
 
 Error codes are a closed set — `BAD_REQUEST`, `SESSION_NOT_FOUND`,
@@ -460,8 +463,11 @@ header whatever the extension said. More than half the pages without text means
 `SCANNED_PDF`. Over 300 pages is `PAGE_LIMIT`, checked from the page count
 before any text is extracted.
 
-**Chunking** packs paragraphs, then sentences, then words into ~1,600-character
-chunks (maximum 2,000, overlap ~200), keeping page spans for citations. Each
+**Chunking** packs paragraphs, then sentences, then words into ~450-character
+chunks (maximum 600, overlap ~80), keeping page spans for citations. The size
+was ~1,600 until the Phase 3.2 eval showed that a one-sentence question scores
+no better against a long multi-topic chunk than an unrelated question does; see
+ADR 0003 for the measurements. Each
 chunk is embedded as `"<title> (p. N)
 <text>"` because slides rarely restate
 their topic, while the stored text stays the raw chunk.
@@ -485,9 +491,13 @@ student --askAssistant--> $default (message Lambda)
                             answer({sessionCode, queryId}) -> assistantAccepted
 answer Lambda (no route)
    claim ask pending->running (a duplicate delivery claims nothing)
-   embed question (Titan v2, 512) -> query chunks-<org>-<course>, top 6
-   nothing scores >= 0.2  -> canned "not in the course material", no model call
-   else ConverseStream (Haiku 4.5, us. profile) -> coalesced deltas -> done
+   exact cache hit (one GetItem)        -> replay the cached answer, done
+   guardrail, if one is configured      -> blocked: canned refusal
+   embed question (Titan v2, 512)
+   semantic cache + query chunks-<org>-<course> (top 8), in parallel
+   semantic hit                         -> replay the cached answer, done
+   nothing scores >= 0.2                -> canned "not in the course material", no model call
+   else ConverseStream (Haiku 4.5, us. profile) -> coalesced deltas -> done -> cache it
 ```
 
 **Why an async hand-off and not a WebSocket route.** API Gateway gives a
@@ -527,14 +537,44 @@ dev test course, with Titan v2 at 512 dims: on-topic questions scored
 CS question the course doesn't cover (Dijkstra) 0.22. At 0.2 the unrelated
 ones never reach the model and the near miss is left to the sentinel. One
 on-topic question scored 0.14 because its fact sat at the end of a long,
-repetitive chunk, which is a chunking limitation, not something a floor can
-fix. Slice 3's eval set re-tunes this on real course material.
+repetitive chunk. The eval set later showed that was the rule, not the
+exception, for specific facts in ~1,600-character chunks, and the chunk size
+was cut to ~450 characters (ADR 0003), which opened a clean gap around 0.2.
 
 **Streaming.** Tokens are flushed every 120 ms or 512 characters, whichever
 comes first, so a short answer is a handful of frames rather than hundreds of
-sequential `PostToConnection` calls. If the asker disconnects (410), generation
-is aborted — there is no cache to fill yet in slice 1 — and the ask is
-recorded `abandoned`.
+sequential `PostToConnection` calls. If the asker disconnects (410), frames
+stop but generation runs to the end and the answer is cached, so their retry
+after reconnecting is served instantly; the ask is recorded `abandoned`.
+
+**The answer cache has two tiers.** *Exact:* the question is normalized
+(lowercase, punctuation dropped, whitespace collapsed), hashed, and looked up
+with one `GetItem` before any Bedrock call. *Semantic:* a per-course S3 Vectors
+index, `qcache-<org>-<course>`, holds the embeddings of cached questions; the
+nearest one is accepted only at cosine similarity 0.94 or above. The threshold
+is high because the failure it guards against is showing a student the answer
+to a different question: "What is a deadlock?" and "What is not a deadlock?"
+score 0.895. Both tiers are keyed on the course's `corpusVersion`, so new
+material invalidates every cached answer without deleting anything. Only
+grounded answers are cached. Any cache failure degrades to generating. The
+answer Lambda may write only to `qcache-*` indexes, never to course chunks.
+
+**Presenter insights.** `getAssistantInsights` returns the session's counts by
+outcome and its *topics*: groups of asks that resolved to the same cached
+answer, labelled with that entry's wording. A topic appears only when asks from
+at least two different connections share it, so a question one student asked
+privately is never surfaced. Question text is never read from ask records.
+
+**Optional guardrail.** A `Guardrail` interface sits before retrieval. The
+default allows everything; deploying with `assistantGuardrailId` applies a
+Bedrock Guardrail to each question, fails closed, and adds the one permission.
+
+**Evaluation.** `npm run eval:rag` runs 25 questions over a six-page synthetic
+lecture (`packages/rag/eval/`): 18 the material answers, 3 unrelated, 4
+on-subject but not covered. Retrieval mode reports score, floor and page hit per
+question; answer mode goes through the real WebSocket path and reports outcome
+correctness, citation precision, and anything answered that should have been
+declined. Run on demand, not in CI. See `PHASE3.2-SETUP.md`.
 
 **Cost controls.** One ask per client per 10 s (the existing cooldown
 mechanism); a per-course daily cap (200 by default, `assistantDailyLimit`
