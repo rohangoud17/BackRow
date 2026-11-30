@@ -452,6 +452,25 @@ export class BackrowClient {
     return this.send({ type: "moderateQuestion", questionId, action });
   }
 
+  // -- course assistant ----------------------------------------------------
+
+  /**
+   * Ask the course assistant a question. The reply is private to this socket:
+   * `assistantAccepted`, then `assistantStart`, `assistantDelta`s and
+   * `assistantDone`, all carrying the server-assigned `queryId`.
+   *
+   * Pass a `requestId` to tell this ask's `error` frame (e.g. `RATE_LIMITED`)
+   * apart from one caused by a Q&A question, which shares the error code.
+   */
+  askAssistant(text: string, requestId?: string): boolean {
+    return this.send({ type: "askAssistant", text, requestId });
+  }
+
+  /** Presenter only. Answered with `assistantInsights`: counts and shared topics. */
+  getAssistantInsights(requestId?: string): boolean {
+    return this.send({ type: "getAssistantInsights", requestId });
+  }
+
   // -- reactions -----------------------------------------------------------
 
   /**
@@ -562,19 +581,45 @@ export class BackrowClient {
   }
 }
 
+/** An HTTP API error, carrying the server's stable error code when it sent one. */
+export class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string | undefined,
+    message: string
+  ) {
+    super(message);
+    this.name = "HttpError";
+  }
+}
+
 /**
- * Create a session over the HTTP API.
+ * Create a session over the HTTP API, optionally attached to a course so the
+ * assistant can answer from its material.
  *
  * Returns the presenter token, which the server will never reveal again — the
- * caller must persist it or the session becomes uncontrollable.
+ * caller must persist it or the session becomes uncontrollable. A missing or
+ * wrong course token is an `HttpError` (401 `COURSE_TOKEN_REQUIRED`, 403
+ * `INVALID_COURSE_TOKEN`) and no session is created.
  */
-export async function createSession(httpBaseUrl: string): Promise<{
+export async function createSession(
+  httpBaseUrl: string,
+  course?: { courseId: string; courseToken: string }
+): Promise<{
   sessionCode: string;
   state: string;
   presenterToken: string;
+  courseId?: string;
 }> {
-  const res = await fetch(`${httpBaseUrl}/sessions`, { method: "POST" });
-  if (!res.ok) throw new Error(`create session failed: ${res.status}`);
+  const res = await fetch(`${httpBaseUrl}/sessions`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(course ?? {}),
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { code?: string; error?: string };
+    throw new HttpError(res.status, body.code, body.error ?? `create session failed: ${res.status}`);
+  }
   return res.json();
 }
 
@@ -582,7 +627,7 @@ export async function createSession(httpBaseUrl: string): Promise<{
 export async function lookupSession(
   httpBaseUrl: string,
   sessionCode: string
-): Promise<{ sessionCode: string; state: string } | undefined> {
+): Promise<{ sessionCode: string; state: string; assistant?: boolean } | undefined> {
   const res = await fetch(`${httpBaseUrl}/sessions/${sessionCode}`);
   if (res.status === 404) return undefined;
   if (!res.ok) throw new Error(`lookup failed: ${res.status}`);

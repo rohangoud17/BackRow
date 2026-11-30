@@ -6,7 +6,7 @@
  * because the server has no membership edge for it — the worst kind of bug,
  * since nothing errors. Several tests below exist purely to pin that down.
  */
-import { BackrowClient, type WebSocketLike } from "./index";
+import { BackrowClient, createSession, lookupSession, type WebSocketLike } from "./index";
 import type { ServerMessage } from "@backrow/shared";
 
 class FakeSocket implements WebSocketLike {
@@ -408,6 +408,85 @@ describe("sending", () => {
       type: "broadcast",
       text: "hi",
     });
+  });
+});
+
+describe("course assistant", () => {
+  test("askAssistant sends the question with its request id", () => {
+    const client = makeClient();
+    client.connect();
+    FakeSocket.latest().open();
+    expect(client.askAssistant("What is DP?", "r1")).toBe(true);
+    expect(FakeSocket.latest().parsedSent()).toContainEqual({
+      type: "askAssistant",
+      text: "What is DP?",
+      requestId: "r1",
+    });
+  });
+
+  test("getAssistantInsights sends the presenter request", () => {
+    const client = makeClient();
+    client.connect();
+    FakeSocket.latest().open();
+    expect(client.getAssistantInsights("r2")).toBe(true);
+    expect(FakeSocket.latest().parsedSent()).toContainEqual({
+      type: "getAssistantInsights",
+      requestId: "r2",
+    });
+  });
+
+  test("both fail cleanly when the socket isn't open", () => {
+    const client = makeClient();
+    expect(client.askAssistant("x")).toBe(false);
+    expect(client.getAssistantInsights()).toBe(false);
+  });
+});
+
+describe("HTTP helpers", () => {
+  const realFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
+
+  function mockFetch(status: number, body: unknown) {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    global.fetch = (async (url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      return {
+        ok: status >= 200 && status < 300,
+        status,
+        json: async () => body,
+      };
+    }) as unknown as typeof fetch;
+    return calls;
+  }
+
+  test("createSession attaches a course when given one", async () => {
+    const calls = mockFetch(201, { sessionCode: "ACDEFG", state: "lobby", presenterToken: "t", courseId: "c1" });
+    const res = await createSession("https://api", { courseId: "c1", courseToken: "tok" });
+    expect(res.courseId).toBe("c1");
+    expect(calls[0].url).toBe("https://api/sessions");
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ courseId: "c1", courseToken: "tok" });
+  });
+
+  test("createSession without a course sends an empty body", async () => {
+    const calls = mockFetch(201, { sessionCode: "ACDEFG", state: "lobby", presenterToken: "t" });
+    await createSession("https://api");
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({});
+  });
+
+  test("createSession surfaces the server's error code", async () => {
+    mockFetch(403, { error: "unknown course or invalid course token", code: "INVALID_COURSE_TOKEN" });
+    await expect(createSession("https://api", { courseId: "c1", courseToken: "bad" })).rejects.toMatchObject({
+      name: "HttpError",
+      status: 403,
+      code: "INVALID_COURSE_TOKEN",
+    });
+  });
+
+  test("lookupSession returns undefined for an unknown code", async () => {
+    mockFetch(404, { error: "session not found" });
+    expect(await lookupSession("https://api", "ACDEFG")).toBeUndefined();
   });
 });
 

@@ -19,8 +19,14 @@
     "dist/",
     "cdk.out/",
     "**/*.js",
-    "apps/audience/",
-    "apps/presenter/"
+    "apps/web/dist/"
+  ],
+  "overrides": [
+    {
+      "files": ["apps/web/**/*.ts", "apps/web/**/*.tsx"],
+      "env": { "browser": true, "node": false },
+      "parserOptions": { "ecmaFeatures": { "jsx": true } }
+    }
   ],
   "rules": {
     "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_" }]
