@@ -8,10 +8,8 @@ DynamoDB, with cost-first infrastructure (see `docs/adr/0001` and `0002`).
 join-by-code, live polls, Q&A and reactions; a RAG course assistant with
 streamed, cited answers, an answer cache, presenter insights and cost caps; and
 one web app for the audience and the presenter. Scale hardening (Phase 4) and a
-real-user pilot (Phase 5) are future work. One gap is recorded in
-`docs/roadmap.md`: generated answers haven't been re-checked live since the
-cache was added, because the AWS account still needs Anthropic's Bedrock
-use-case form.
+real-user pilot (Phase 5) are future work. The assistant was verified live on
+dev on 2026-11-30, including generated answers and the answer cache.
 
 **Live demo:** https://backrow-b1s.pages.dev (open `/present` to run a session;
 students join at `/join/<code>`)

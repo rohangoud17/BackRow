@@ -19,8 +19,8 @@
   acknowledged and 58x less fan-out than naive relaying.
 - **Phase 3 — RAG course-assistant** *(complete)*: grounded, cited answers
   streamed over the WebSocket channel, with an answer cache, presenter
-  insights and cost caps. Built and deployed to dev; two live checks that need
-  Claude access on Bedrock are still open (see "Phase 3 status").
+  insights and cost caps. Built, deployed to dev and verified live
+  (2026-11-30).
 - **Phase 3.5 — Web app** *(complete)*: `apps/web`, one Vite + React app for
   the audience and the presenter, on the existing backend, hosted on
   Cloudflare Pages.
@@ -139,10 +139,13 @@ Decisions in `docs/adr/0002-rag-storage-and-ingestion.md`.
 - [x] Live on dev, 2026-11-29 (`assistant-smoke.mjs --skip-generation`): not-found path,
       `ASSISTANT_UNAVAILABLE`, privacy (no frames to bystanders or the presenter), and
       presenter insights (counts, audience refused, single-asker questions hidden)
-- [ ] Live check of a generated answer and the cache — blocked: Bedrock rejects every
-      Claude call until the account submits Anthropic's use-case form
-      (`ResourceNotFoundException`, rechecked 2026-11-29)
-- [ ] Answer-mode eval on dev (`npm run eval:rag -- --answers`) — same blocker
+- [x] Live on dev, 2026-11-30 (`assistant-smoke.mjs`, full, with generation): grounded,
+      cited answer (first text 2.3 s, done 2.7 s); a second asker's sloppy rewording served
+      from the cache with an identical answer and citations (411–568 ms); off-topic
+      `not_found` with no sources; cooldown `RATE_LIMITED`; `ASSISTANT_UNAVAILABLE` without
+      a course; insights correct and private (one shared topic, asked twice)
+- [ ] Answer-mode eval on dev (`npm run eval:rag -- --answers`) — now unblocked; run after
+      re-uploading the eval fixture with the current chunk size
 - [ ] Re-upload documents ingested before the chunk-size change
 
 ## Phase 3.5 status — web app (complete)
