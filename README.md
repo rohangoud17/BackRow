@@ -13,7 +13,10 @@ real-user pilot (Phase 5) are future work. One gap is recorded in
 cache was added, because the AWS account still needs Anthropic's Bedrock
 use-case form.
 
-**Live demo:** <Pages URL>
+**Live demo:** https://backrow-b1s.pages.dev (open `/present` to run a session;
+students join at `/join/<code>`)
+
+**Demo video:** TODO
 
 See `docs/roadmap.md` for the plan, `docs/architecture.md` for the message
 contract and table design, and `PHASE3.1-SETUP.md` / `PHASE3.2-SETUP.md` for
@@ -29,7 +32,7 @@ courses and the assistant.
   only to the student who asked, with a two-tier answer cache, presenter
   insights that never identify a student, and per-course daily cost caps
   (Phase 3).
-- **426** unit tests across **20** suites, plus a headless-browser
+- **432** unit tests across **21** suites, plus a headless-browser
   run of the web app against dev (34 checks).
 
 ## Web app (`apps/web`)
