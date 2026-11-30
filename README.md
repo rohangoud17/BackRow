@@ -29,7 +29,7 @@ courses and the assistant.
   only to the student who asked, with a two-tier answer cache, presenter
   insights that never identify a student, and per-course daily cost caps
   (Phase 3).
-- **426** unit tests across **20** suites, plus a headless-browser
+- **432** unit tests across **21** suites, plus a headless-browser
   run of the web app against dev (34 checks).
 
 ## Web app (`apps/web`)
