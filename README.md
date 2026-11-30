@@ -4,15 +4,65 @@ Serverless real-time audience engagement platform on AWS — live polls, Q&A,
 reactions, and a RAG course-assistant. API Gateway WebSockets + Lambda +
 DynamoDB, with cost-first infrastructure (see `docs/adr/0001` and `0002`).
 
-Phases 1 and 2 are complete: sessions, join-by-code, live fan-out, polls, Q&A
-and reactions, load-tested at 200 clients. **Phase 3 (RAG course assistant) is
-built:** 3.1 ingestion (courses, document upload, PDF/text extraction,
-chunking, embedding into S3 Vectors) and 3.2 the assistant itself (streamed,
-cited answers to the asker only, an answer cache, presenter insights, cost caps
-and an eval set). Both are deployed to dev; the roadmap lists what is still to
-verify live. See `docs/roadmap.md` for the plan, `docs/architecture.md` for the
-message contract and table design, and `PHASE3.1-SETUP.md` /
-`PHASE3.2-SETUP.md` to run them.
+**Status: complete.** Phases 0–3 and the web app (3.5) are done: sessions,
+join-by-code, live polls, Q&A and reactions; a RAG course assistant with
+streamed, cited answers, an answer cache, presenter insights and cost caps; and
+one web app for the audience and the presenter. Scale hardening (Phase 4) and a
+real-user pilot (Phase 5) are future work. One gap is recorded in
+`docs/roadmap.md`: generated answers haven't been re-checked live since the
+cache was added, because the AWS account still needs Anthropic's Bedrock
+use-case form.
+
+**Live demo:** <Pages URL>
+
+See `docs/roadmap.md` for the plan, `docs/architecture.md` for the message
+contract and table design, and `PHASE3.1-SETUP.md` / `PHASE3.2-SETUP.md` for
+courses and the assistant.
+
+## Results
+
+- **35 ms** message delivery between two clients, measured with clock-offset
+  correction (Phase 1).
+- **200-client load test**: 200/200 votes acknowledged, and **58x less
+  fan-out** than relaying every event, from coalesced broadcasts (Phase 2).
+- **Streamed, cited RAG answers** grounded in uploaded course material, sent
+  only to the student who asked, with a two-tier answer cache, presenter
+  insights that never identify a student, and per-course daily cost caps
+  (Phase 3).
+- **426** unit tests across **20** suites, plus a headless-browser
+  run of the web app against dev (34 checks).
+
+## Web app (`apps/web`)
+
+One Vite + React app with three routes: `/` (join by code, or start
+presenting), `/join/:code` (audience, built for phones) and `/present`
+(presenter console).
+
+```bash
+cp apps/web/.env.example apps/web/.env.local   # fill in HttpUrl and WebSocketUrl from the stack outputs
+npm run dev:web                                # http://localhost:5173
+npm run build:web                              # -> apps/web/dist
+```
+
+**Deploy to Cloudflare Pages** (free). Build with the real endpoints in
+`.env.local` (or set `VITE_HTTP_URL` / `VITE_WS_URL` in the shell), then:
+
+```bash
+npm run build:web
+npx wrangler pages deploy apps/web/dist --project-name backrow
+```
+
+`apps/web/public/_redirects` (`/* /index.html 200`) makes deep links such as
+`/join/K7MXQP` work. The HTTP API and the docs bucket already allow any origin,
+so the Pages domain needs no infra change.
+
+**Presenter secrets.** The creator key, course token and presenter token are
+kept in the browser tab's `sessionStorage` only. They survive a reload of that
+tab (so the presenter can rejoin) but not closing it, aren't shared with other
+tabs, and are never put in a URL, so they can't leak through history, referrers
+or a copied join link. Only the join code goes in the link. A course token is
+shown once when the course is created; save it to attach the course again
+later.
 
 ## Repo layout
 
@@ -26,10 +76,9 @@ backrow/
                     #   poll, Q&A and reaction logic lives in realtime/src/lib
     rag/            # course + document handlers, extraction, chunking, embedding
   apps/
+    web/            # React + Vite app: audience and presenter (npm run dev:web)
     harness/        # dev harness for the two-tab demo (npm run harness)
-    audience/       # React + Vite audience app (not started; README only)
-    presenter/      # React + Vite presenter console (not started; README only)
-  scripts/          # load test
+  scripts/          # load test, smoke tests, RAG eval
   docs/             # roadmap, ADRs, architecture, branching
 ```
 

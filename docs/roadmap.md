@@ -17,12 +17,17 @@
 - **Phase 2 — Engagement features** *(complete)*: live polls, Q&A with
   upvoting, reactions; load-tested at 200 clients with 200/200 votes
   acknowledged and 58x less fan-out than naive relaying.
-- **Phase 3 — RAG course-assistant** *(current)*: grounded, cited answers
-  streamed over the WebSocket channel. 3.1 ingestion and the 3.2 query path
-  are built and deployed to dev; see "Phase 3 status" for what is verified.
-- **Phase 4 — Scale, observability, hardening**: dashboards, alarms, authz,
-  DLQs, cost alarms.
-- **Phase 5 — Launch & polish**: pilot with real users; runbook; feedback.
+- **Phase 3 — RAG course-assistant** *(complete)*: grounded, cited answers
+  streamed over the WebSocket channel, with an answer cache, presenter
+  insights and cost caps. Built and deployed to dev; two live checks that need
+  Claude access on Bedrock are still open (see "Phase 3 status").
+- **Phase 3.5 — Web app** *(complete)*: `apps/web`, one Vite + React app for
+  the audience and the presenter, on the existing backend, hosted on
+  Cloudflare Pages.
+- **Phase 4 — Scale, observability, hardening** *(future work)*: dashboards,
+  alarms, authz, DLQs, cost alarms.
+- **Phase 5 — Launch & polish** *(future work)*: pilot with real users;
+  runbook; feedback.
 
 ## Phase 0 exit criteria
 
@@ -131,6 +136,30 @@ Decisions in `docs/adr/0002-rag-storage-and-ingestion.md`.
 - [x] Optional Bedrock Guardrail behind a switch (off by default)
 - [x] Eval set and runner (`npm run eval:rag`); chunk size cut to ~450 from measurement
 - [x] Live on dev before the cache: grounded answer, not-found, cooldown, no-course and privacy checks passed
-- [ ] Live check of the cache and insights (`scripts/assistant-smoke.mjs`) — needs Claude access on Bedrock
-- [ ] Answer-mode eval on dev (`npm run eval:rag -- --answers`) — same
+- [x] Live on dev, 2026-11-29 (`assistant-smoke.mjs --skip-generation`): not-found path,
+      `ASSISTANT_UNAVAILABLE`, privacy (no frames to bystanders or the presenter), and
+      presenter insights (counts, audience refused, single-asker questions hidden)
+- [ ] Live check of a generated answer and the cache — blocked: Bedrock rejects every
+      Claude call until the account submits Anthropic's use-case form
+      (`ResourceNotFoundException`, rechecked 2026-11-29)
+- [ ] Answer-mode eval on dev (`npm run eval:rag -- --answers`) — same blocker
 - [ ] Re-upload documents ingested before the chunk-size change
+
+## Phase 3.5 status — web app (complete)
+
+`apps/web`: Vite + React + TypeScript, plain CSS, on the existing backend with
+no new endpoints. All sockets go through `BackrowClient`.
+
+- [x] Home: join by code (validated before navigating), or start presenting
+- [x] Audience: Q&A, poll voting with live results, reactions, private
+      assistant answers with citations, connection pill (connected /
+      reconnecting / resynced), phone-first layout
+- [x] Presenter: create or attach a course, upload documents and watch ingest,
+      session with a big join code, polls, Q&A moderation, live reactions,
+      assistant insights
+- [x] Presenter secrets in `sessionStorage` only, never in URLs
+- [x] Every server error code and document fail reason mapped to a sentence
+- [x] Pure reducer for all live state, unit-tested
+- [x] Driven end to end in a headless browser against dev (2026-11-29): 34
+      checks across both screens, no console errors
+- [x] Cloudflare Pages build with SPA fallback
