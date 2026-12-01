@@ -2,6 +2,7 @@
   "name": "backrow",
   "version": "0.0.0",
   "private": true,
+  "license": "Apache-2.0",
   "description": "Backrow — serverless real-time audience engagement platform on AWS.",
   "workspaces": [
     "packages/*",

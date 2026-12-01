@@ -2,6 +2,7 @@
   "name": "@backrow/infra",
   "version": "0.0.0",
   "private": true,
+  "license": "Apache-2.0",
   "bin": {
     "backrow": "bin/backrow.js"
   },
