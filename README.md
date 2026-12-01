@@ -1,5 +1,7 @@
 # Backrow
 
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 Serverless real-time audience engagement platform on AWS — live polls, Q&A,
 reactions, and a RAG course-assistant. API Gateway WebSockets + Lambda +
 DynamoDB, with cost-first infrastructure (see `docs/adr/0001` and `0002`).
@@ -89,7 +91,7 @@ Each developer deploys Backrow into **their own AWS account**. Nobody shares
 credentials, and nobody can clobber anyone else's stack. Everything here is
 scale-to-zero, so a personal stack costs effectively nothing when idle.
 
-You need Node.js 20+ (`.nvmrc` pins the version) and your own AWS account.
+You need Node.js 22 (`.nvmrc` pins the version) and your own AWS account.
 
 **1. Install and configure the AWS CLI.**
 
@@ -468,6 +470,19 @@ a policy.
 
 ## Contributing
 
-Trunk-based flow, PRs required, `main` auto-deploys to dev. See
-`docs/branching.md`. Anything touching `packages/shared` is the shared
-contract — both engineers review.
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for how to
+build, test and send a PR. In short: fork, keep PRs small, add tests for new
+logic, sign off every commit (`git commit -s`, the DCO), and use your own AWS
+account if you need a deployed stack. Issues labeled
+[`good first issue`](https://github.com/rohangoud17/BackRow/labels/good%20first%20issue)
+are a good place to start.
+
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report security
+problems privately as described in [SECURITY.md](.github/SECURITY.md).
+
+Branching: trunk-based, PRs required, and `main` auto-deploys the maintainer's
+dev stack (see `docs/branching.md`).
+
+## License
+
+[Apache License 2.0](LICENSE). Copyright 2026 Rohan Veeranki.
