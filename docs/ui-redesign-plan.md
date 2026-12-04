@@ -1,0 +1,238 @@
+# UI redesign plan (apps/web)
+
+Status: **plan, awaiting approval** (session 1 of 8). No code has changed yet.
+
+## Scope and rules
+
+- **References.** The design files are in [docs/design/](design/): Main, Audience, Presenter and Projector. Match their layout, copy, flows, interactions, motion and the dark "mission control" theme.
+- **Data.** All live data comes from `BackrowClient` and the existing HTTP helpers. Nothing is simulated, and no sample data ships.
+- **Backend.** No backend or infra changes and no new endpoints. When a design feature needs data the backend doesn't send, the UI degrades and the feature is listed under [Backend gaps](#backend-gaps).
+- **Secrets.** Presenter secrets (creator key, course token, presenter token) stay in `sessionStorage` only, as today. They never appear in a URL. No stack URLs are committed.
+- **Accessibility.**
+  - Every animation and transition is off under `prefers-reduced-motion: reduce`.
+  - WCAG 2.2 AA in both the dark and light themes: contrast, focus visible, targets ≥ 24×24 (the design uses 44), keyboard operable, live regions for streamed or changing text.
+- **Assets.** No third-party logos, fonts or assets beyond the open-licensed font named under [Dependencies](#new-dependencies). Icons are hand-drawn inline SVG paths, as in the designs.
+
+## Routes
+
+| Path | Screen | Notes |
+|---|---|---|
+| `/` | Home | Code entry and the "I'm presenting" link. |
+| `/join/:code` | Audience | Checks the session with `GET /sessions/:code` before connecting, as today. |
+| `/present` | Presenter console | Three steps: Course material, then Session, then Live. |
+| `/present/screen` | Projector | Opened from the console. Gets the session code from the console tab (see [Projector](#projector-handshake)). |
+| `/dev/styleguide` | Style guide | **Dev builds only.** The route exists only when `import.meta.env.DEV` is true, and the screen is a lazy `import()` behind that check, so the production bundle has no route and no code for it. |
+| anything else | Not found | |
+
+The router stays the small hand-rolled one in `lib/router.ts`; it gains two route kinds. The Pages `_redirects` SPA fallback already covers the new paths.
+
+## Component tree
+
+```
+main.tsx
+└─ <ThemeProvider>            theme: dark (default) | light, saved in localStorage
+   └─ <ToastProvider>         one polite live region, queue in toastReducer
+      └─ <App> (route switch)
+         ├─ <HomeScreen>
+         │   ├─ <Starfield>        two parallax layers + ambient chips (decorative, aria-hidden)
+         │   ├─ <BurstLayer>       click bursts (decorative)
+         │   ├─ <CodeBoxes>        six boxes over one real <input>, lock animation
+         │   └─ <JoinButton>       disabled until 6 chars; runs lookupSession
+         ├─ <AudienceScreen code>
+         │   ├─ <SessionGate>      checking / not found / ended screens
+         │   ├─ <AudienceHeader>   title, theme toggle, connected pill
+         │   ├─ <TabPanel "qa">    <QuestionComposer> <SortToggle> <QuestionCard>*
+         │   ├─ <TabPanel "poll">  <PollCard mode="vote">
+         │   ├─ <TabPanel "ai">    <AssistantThread mode="audience">
+         │   ├─ <ReactionFloats>   decorative, from room.bursts
+         │   ├─ <ReactionDock>     buttons for the reaction set
+         │   └─ <TabBar>           Questions / Poll / Ask AI, with badges
+         ├─ <PresenterScreen>
+         │   ├─ <ConsoleHeader>    logo mark, <StepNav>, theme toggle, "Open projector view"
+         │   ├─ <CourseStep>       create course (creator key) or attach existing (id + token),
+         │   │                     <DropZone>, <DocumentRow>*, token-shown-once panel
+         │   ├─ <SessionStep>      summary + "Create session and go live"
+         │   ├─ <LiveStep>
+         │   │   ├─ <ConfusedAlert>      derived from reaction rate (role="alert")
+         │   │   ├─ <JoinCard>           code, copy link, Start / End session
+         │   │   ├─ <ReactionRates>      last-5-minute bars
+         │   │   ├─ <ModerationList>     <ModeratedQuestion>*
+         │   │   ├─ <PollControl>        composer (draft) / bars / launch / close / new
+         │   │   └─ <InsightsCard>       counts + "Confusing right now" topics
+         │   └─ <AssistantPanel>   collapsible aside; <AssistantThread mode="presenter">
+         ├─ <ProjectorScreen>
+         │   ├─ <JoinBlock>        host, code, <QrCode>, connected count, reaction totals
+         │   ├─ <TopQuestions>     top 4, accent border on #1
+         │   ├─ <PollBars>         large bars
+         │   ├─ <ViewSwitch>       Questions / Poll / Auto, theme toggle
+         │   └─ <ReactionFloats size="lg">
+         └─ <StyleguideScreen>     DEV only: tokens, type, every primitive in both themes
+```
+
+Shared primitives (`components/ui/`): `Button` (primary, outline, ghost, danger), `IconButton`, `Chip` / `Tag` (accent, green, orange, neutral), `Card`, `Field` (label + input + hint + error), `Pill` (live dot), `Icon` (path registry), `ThemeToggle`, `Toast`, `Dots` (thinking), `Caret` (streaming), `Bar` (animated meter), `VisuallyHidden`.
+
+Screen-agnostic pieces reused by several screens: `QuestionCard`, `PollCard`, `AssistantThread`, `ReactionFloats`, `CodeBoxes`.
+
+## State ownership
+
+| State | Owner | Notes |
+|---|---|---|
+| Live session data: connection, members, questions, upvoted, poll, results, myVote, reaction totals and bursts, assistant asks, insights, notices, fatal | **`roomReducer`** (existing, `state/room.ts`) | Unchanged contract. Gains only what is derived from server frames. |
+| Animation hints: which question is new, whose count just changed | **`state/activity.ts`** (new, pure) | Diffs the previous and next `questions`/`results` to get `fresh` and `bumped` ids, so cards can slide in and counts can pop. Hints expire after one animation; under reduced motion they are simply not used. |
+| Reaction rates: last 60 s / last 5 min | **`state/reactionWindow.ts`** (new, pure) | Keeps timestamped **totals** snapshots and returns per-reaction differences over a window. Uses totals, not the capped animation deltas, so counts are exact from the moment the tab opened. |
+| Toasts | **`toastReducer`** (new, pure) in `ToastProvider` | Queue of {id, text}; one shown at a time. |
+| Theme | `ThemeProvider` | `localStorage["backrow.theme"]`. Not a secret. Projector keeps its own value. |
+| Presenter secrets | `lib/presenterStore.ts` (existing) | `sessionStorage` only. No change in behavior. |
+| Presenter step | **`state/presenterFlow.ts`** (new, pure) | `course → session → live`, derived from the secrets (no session ⇒ not live), plus "skip course". The step buttons may go back only where that's safe: Course is locked once a session uses it. |
+| Audience UI: tab, sort, drafts, unseen counts | Audience screen `useReducer` (`state/audienceUi.ts`, pure) | Unseen questions since the Questions tab was last open; "New" poll badge until the Poll tab is viewed. |
+| Projector view: mode (qa / poll), auto-rotate | Projector screen `useState` | Auto alternates every 8 s; any manual pick turns auto off, as in the design. |
+| Session gate | `state/gate.ts` (existing) | Unchanged. |
+
+Every new state module is pure and unit-tested without React, like `room.ts`.
+
+## Token file layout
+
+All plain CSS, as today. `styles.css` is replaced by:
+
+```
+src/styles/
+  tokens.css      color tokens for .br-dark / .br-light (the design's exact variables),
+                  plus spacing, type scale, radius (2px), z-index, motion durations/easings
+  fonts.css       @font-face (self-hosted, see Dependencies)
+  base.css        reset, body, focus-visible ring, visually-hidden, the global
+                  prefers-reduced-motion rule
+  motion.css      the keyframes (drift, rise, caret, lock, pulse, sweep, floatUp,
+                  slideIn, pop, toast, dots, blink, grow, slideLeft)
+  ui.css          primitives
+  home.css  audience.css  presenter.css  projector.css  styleguide.css
+src/theme/
+  reactions.ts    label, icon path and color per reaction index (see gap 2)
+  icons.ts        named SVG path strings
+```
+
+Inline styles from the mockups become classes. The few values computed at runtime (bar widths, burst positions, parallax offsets) use CSS custom properties set from React (`style={{"--w": "42%"}}`).
+
+## New dependencies
+
+| Package | Purpose | License | Size | Status |
+|---|---|---|---|---|
+| `uqr` 0.1.3 | QR code on the projector (renders to an SVG path; no canvas, zero dependencies) | MIT | 79 KB unpacked; the gzipped bundle cost is measured in session 2, budget ≤ 8 KB | **Proposed** |
+| `@fontsource/barlow` + `@fontsource/barlow-condensed` 5.3.0 | Self-hosted Barlow, as used in the designs; no request to Google Fonts | OFL-1.1 (open font, not a company asset) | ~1.6 MB unpacked each; only latin-subset woff2 for weights 400–700 is imported, about 7 files of ~15–25 KB, loaded on demand | **Needs your OK** |
+
+Alternatives considered:
+- **QR:** `qrcode` (MIT) has three runtime dependencies and was built for Node. `qrcode-generator` (MIT) is 555 KB unpacked. `lean-qr` (MIT, 69 KB) is a fine fallback if `uqr` disappoints.
+- **Fonts:** if you'd rather add only the QR library, I'd use a system stack (`"Barlow", "Arial Narrow", system-ui, sans-serif`). Headings would lose the condensed look on most machines.
+
+No other runtime dependencies: no router, state, animation or CSS libraries.
+
+## Backend gaps
+
+Features the designs show that the current backend can't support. Each degrades as described, and nothing is faked.
+
+1. **Session title and course name.** The audience header shows "CS 483 · Algorithms / Dynamic programming", and the presenter's Session step has a "Session title" field.
+   - Today `GET /sessions/:code` returns only `state` and `assistant`, and `POST /sessions` takes no title.
+   - *Degrade:* the audience header shows "Live session" and the code. The Session title field is dropped. The course name still shows on the presenter console, which already knows it.
+2. **Reaction set.** The designs show five labelled reactions: Got it, Love it, Confused, Too fast, Interesting. The backend has six fixed indices: 👍 ❤️ 😂 😮 🎉 🤔. The index is identity and the list is append-only.
+   - *Degrade:* show the six real reactions in the design's style (line icon + label + color): 👍 Got it, ❤️ Love it, 😂 Funny, 😮 Interesting, 🎉 Nice one, 🤔 Confused.
+   - There is no "Too fast". The labels and icons are a proposal; tell me if you want different ones.
+3. **"Students here".** `memberCount` counts every connection, including the presenter's and the projector's, with no role breakdown.
+   - *Degrade:* say "connected", not "students".
+4. **"N students tapped Confused in the last minute".** Reactions are taps (up to two per second per person), not people, and are counted only as totals.
+   - *Degrade:* the alert counts taps in the last minute from totals deltas, with copy like "12 Confused taps in the last minute".
+   - The alert threshold is a client constant, tuned in session 7.
+   - "Most asked about X" appears only when the insights topics list is not empty.
+5. **Changing a poll vote.** The server rejects a second vote (`ALREADY_VOTED`).
+   - *Degrade:* the copy becomes "Your vote is in", and options lock after voting.
+6. **"Your question" badge.** Question frames don't echo the asker's `requestId` and carry no owner marker, so the client can't know which questions are yours.
+   - *Degrade:* no badge. Matching on text was rejected because it could mislabel someone else's identical question.
+7. **Citation quotes.** `AssistantSource` has `title` and `page` only, with no passage text.
+   - *Degrade:* chips read "[1] Lecture 04 · p. 3". Expanding a chip shows the document title and page, without a quote.
+8. **"Helpful?" rating.** There is no endpoint. *Degrade:* omitted.
+9. **Suggested questions.** There's no source for audience suggestions.
+   - *Degrade:* omitted for the audience.
+   - The presenter panel shows the current insights topics as one-tap prompts, but only when they exist.
+10. **Pause and resume.** The lifecycle is lobby → active → closed, one way.
+    - *Degrade:* "Start session" (lobby → active).
+    - "End session" (→ closed) asks for confirmation and says it can't be undone.
+    - There is no "Session is live again".
+11. **Presenter test questions.** Asks from the presenter's assistant panel count toward the course's daily limit (200) and appear in insights.
+    - *Degrade:* the panel note says so.
+12. **Live insights.** Insights are pull-only (`getAssistantInsights`).
+    - *Degrade:* refresh every 30 s while the Live step is visible (Page Visibility API), plus a manual refresh.
+    - I'll check the cost of that rate in session 7.
+13. **"Paused. Students see Session ended."** This follows from gap 10: once ended, students see "Session ended", and that is final.
+
+Not gaps, only mappings:
+- The design's "Access code" field means the creator key when creating a course, or the course id plus course token when attaching an existing one.
+- A document's "Ready · 18 pages" comes from `DocumentSummary.pages`.
+- "Answered in class" comes from the question state `answered`.
+- The presenter's "Answered" toggle back is `restore`.
+
+## Projector handshake
+
+`/present/screen` must not carry the presenter token. It joins as an **audience** connection, read-only: it never posts, votes or reacts. It therefore sees exactly what students see: hidden questions stay hidden, and poll results arrive as broadcast.
+
+It needs the session code, which is public because it's on the screen anyway:
+
+1. The console's "Open projector view" calls `window.open("/present/screen")`.
+2. The console tab answers on `BroadcastChannel("backrow.projector")` with `{sessionCode}` only, never a token.
+3. If the projector is opened by hand and no console answers within 1 s, it shows a code entry box. It then runs the same `checkSession` gate as the audience.
+
+## Motion and accessibility notes
+
+- **Reduced motion.**
+  - One global rule turns animations and transitions off.
+  - Components that remove elements on `animationend` (bursts, floats, toasts) also use a timer, so nothing gets stuck when no animation runs.
+  - Parallax is off.
+  - Ambient chips are hidden rather than frozen.
+- **Contrast.** The design's light and dark token values are checked by a unit test that computes WCAG contrast for every text/background pair actually used (session 2), and again by hand in session 8.
+  - Known risks to check: `--t3` on `--nsoft`, orange badges in light mode, reaction colors on dark chips.
+- **Hidden code input (Home).** The six boxes are `aria-hidden`. The real `<input>` keeps its label and the `code-hint` description, and it shows focus on the active box (as the design does).
+- **Tabs (Audience).** The design uses `aria-current`; this becomes a proper `tablist` with `aria-selected`. Badges get text such as "3 new".
+- **Live regions.**
+  - Streamed answers are `aria-live="polite"`, updated per sentence rather than per delta, so screen readers aren't flooded.
+  - Toasts use one polite region.
+  - The confused alert is `role="alert"`.
+- **Decorative home-page chips.** The ambient question chips ("Is this on the exam?") are illustration, are `aria-hidden`, and never claim to be live. Say so if you'd rather drop them.
+
+## Session checklist
+
+Each session ends with lint, typecheck, test and `build:web` green, a `git commit -s`, and a short report.
+
+- [x] **1. Plan.** This document. Design files moved to `docs/design/`.
+- [ ] **2. Foundations.**
+  - Token files, fonts (once approved), base, motion, `ThemeProvider` and toggle, `ToastProvider`.
+  - The `ui/` primitives and the icon registry.
+  - Router: `/present/screen`, plus `/dev/styleguide` (dev only, verified absent from the production build).
+  - Style guide screen.
+  - Contrast unit test.
+  - `uqr` installed, with its bundle size recorded here.
+- [ ] **3. Home.**
+  - Code boxes with the lock animation, parallax starfield, ambient chips, click bursts, join gate (`lookupSession`), error states.
+  - Tests for code cleaning and the gate flow.
+- [ ] **4. Audience: Questions, Poll, reactions.**
+  - Header, tab bar with badges, composer with character count, Top/Newest sort, question cards (slide-in, count pop, "Answered in class", age).
+  - Poll voting card, reaction dock and floats, toasts.
+  - Gate, not-found and ended screens.
+  - `activity.ts` and `audienceUi.ts` with tests.
+- [ ] **5. Audience: Ask AI.**
+  - `AssistantThread` with thinking dots, streaming caret, citation chips, not-found and failure states, timeout, and the no-course empty state.
+  - Shared with the presenter panel. Tests for the thread view model.
+- [ ] **6. Presenter setup.**
+  - Step nav, the Course step (create or attach, drop zone and browse, document rows with status and fail reasons, delete, the "token shown once" panel), the Session step, and "Create session and go live".
+  - `presenterFlow.ts` with tests.
+- [ ] **7. Presenter live console.**
+  - Join card (copy link, start/end with confirmation), reaction rates over 5 min, moderation list (answer/restore, hide/restore, NEW tag, dimmed hidden questions).
+  - Poll control (draft composer → launch → close → new), insights card with auto-refresh, confused alert, collapsible assistant panel, toasts.
+  - `reactionWindow.ts` with tests.
+- [ ] **8. Projector and polish.**
+  - Projector: handshake and fallback, QR, top questions, poll bars, Questions/Poll/Auto, its own theme, large floats.
+  - Then an accessibility pass in both themes (axe in headless Edge, keyboard-only walkthrough, reduced motion).
+  - An end-to-end run against dev: audience + presenter + projector.
+  - README and architecture doc updates, and a final gaps review.
+
+## Open decisions for you
+
+1. Self-host Barlow via `@fontsource` (recommended), or use a system font stack.
+2. The reaction labels and icons in gap 2.
+3. Keep or drop the decorative ambient chips on Home.
