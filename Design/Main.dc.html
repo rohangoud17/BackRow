@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Backrow home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a:focus-visible,button:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.code-in:focus-visible{outline:none}
+.code-in:focus-visible ~ .boxes .box-on{box-shadow:0 0 0 2px var(--focus)}
+.br-light{--bg:#FFFFFF;--surface:#FFFFFF;--ink:#000000;--strong:#000000;--onstrong:#FFFFFF;--line:rgba(0,0,0,.12);--line2:rgba(0,0,0,.24);--line3:rgba(0,0,0,.42);--t2:rgba(0,0,0,.74);--t3:rgba(0,0,0,.62);--t4:#1A1A1A;--asoft:rgba(0,102,204,.08);--atext:#0057B8;--atext2:#00408A;--gsoft:rgba(0,140,70,.1);--gtext:#0B6B38;--osoft:rgba(230,140,0,.13);--otext:#8A4A00;--otext2:#5C3200;--osoft2:rgba(230,140,0,.06);--oline:rgba(230,140,0,.45);--nsoft:#F2F2F2;--nsoft2:#F2F2F2;--dis:#E6E6E6;--pfill:rgba(0,0,0,.08);--primary:#000000;--onprimary:#FFFFFF;--live:#0B8A47;--warn:#B86E00;--focus:#0057B8}
+.br-dark{--bg:#000000;--surface:#0B0B0C;--ink:#FFFFFF;--strong:#141416;--onstrong:#FFFFFF;--line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.24);--line3:rgba(255,255,255,.38);--t2:rgba(255,255,255,.76);--t3:rgba(255,255,255,.62);--t4:#E6E6E6;--asoft:rgba(77,163,255,.12);--atext:#7DBBFF;--atext2:#A8D1FF;--gsoft:rgba(43,214,123,.13);--gtext:#5BE39A;--osoft:rgba(255,176,32,.13);--otext:#FFC24D;--otext2:#FFD27A;--osoft2:rgba(255,176,32,.07);--oline:rgba(255,176,32,.45);--nsoft:#1A1A1C;--nsoft2:#1A1A1C;--dis:#1F1F22;--pfill:rgba(255,255,255,.14);--primary:#FFFFFF;--onprimary:#000000;--live:#2BD67B;--warn:#FFB020;--focus:#4DA3FF}
+.br-dark .starsA{background-image:radial-gradient(rgba(255,255,255,.55) 1px,transparent 1.5px);background-size:173px 173px}
+.br-dark .starsB{background-image:radial-gradient(rgba(255,255,255,.28) 1px,transparent 1.5px);background-size:97px 97px;background-position:31px 47px}
+.br-light .starsA{background-image:radial-gradient(rgba(0,0,0,.18) 1px,transparent 1.5px);background-size:173px 173px}
+@keyframes drift{0%{transform:translateY(40px);opacity:0}12%{opacity:1}85%{opacity:1}100%{transform:translateY(-520px);opacity:0}}
+@keyframes rise{0%{transform:translate(-50%,0) scale(.5);opacity:0}12%{opacity:1;transform:translate(-50%,-24px) scale(1.15)}100%{transform:translate(-50%,-300px) scale(1);opacity:0}}
+@keyframes caret{50%{opacity:0}}
+@keyframes lock{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(43,214,123,.6)}70%{box-shadow:0 0 0 10px rgba(43,214,123,0)}100%{box-shadow:0 0 0 0 rgba(43,214,123,0)}}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{ theme }}" onMouseMove="{{ onMove }}" style="position: relative; overflow: hidden; min-height: 100vh; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Barlow, system-ui, sans-serif; display: flex; flex-direction: column; transition: background-color .3s ease, color .3s ease">
+
+  <div aria-hidden="true" onMouseDown="{{ burst }}" style="position: absolute; inset: 0; cursor: crosshair">
+    <div class="starsA" style="position: absolute; inset: -40px; transform: {{ parA }}; transition: transform .4s ease-out"></div>
+    <div class="starsB" style="position: absolute; inset: -40px; transform: {{ parB }}; transition: transform .4s ease-out"></div>
+    <sc-for list="{{ ambient }}" as="a" hint-placeholder-count="6">
+      <span style="position: absolute; left: {{ a.x }}; bottom: 6%; font-size: 14px; font-weight: 500; color: var(--t3); border: 1px solid var(--line2); background: var(--bg); padding: 8px 12px; white-space: nowrap; animation: drift {{ a.dur }} linear {{ a.delay }} infinite; opacity: 0">{{ a.text }}</span>
+    </sc-for>
+    <sc-for list="{{ bursts }}" as="b" hint-placeholder-count="0">
+      <span style="position: absolute; left: {{ b.x }}; top: {{ b.y }}; width: 44px; height: 44px; border-radius: 50%; background: {{ b.c }}; color: #000000; display: flex; align-items: center; justify-content: center; animation: rise 1.6s ease-out forwards">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{ b.icon }}"></path></svg>
+      </span>
+    </sc-for>
+  </div>
+
+  <header style="position: relative; max-width: 1200px; width: 100%; margin: 0 auto; box-sizing: border-box; padding: 24px 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; pointer-events: none">
+    <span style="font-family: 'Barlow Condensed', Barlow, sans-serif; font-weight: 700; font-size: 24px; letter-spacing: .22em; text-transform: uppercase">Backrow</span>
+    <div style="display: flex; gap: 10px; align-items: center; pointer-events: auto">
+      <button onClick="{{ toggleTheme }}" aria-label="{{ themeLabel }}" title="{{ themeLabel }}" style="width: 44px; height: 44px; border-radius: 2px; border: 1px solid var(--line2); background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <sc-if value="{{ isDark }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if>
+        <sc-if value="{{ isLight }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg></sc-if>
+      </button>
+      <a href="Presenter.dc.html" style="height: 44px; box-sizing: border-box; display: flex; align-items: center; padding: 0 18px; border: 1px solid var(--ink); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; letter-spacing: .12em; text-transform: uppercase">I'm presenting</a>
+    </div>
+  </header>
+
+  <main style="position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px 24px 56px; gap: 28px; pointer-events: none">
+    <span style="display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: var(--t2)">
+      <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--live); animation: pulse 1.8s infinite"></span>Live classroom engagement
+    </span>
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', Barlow, sans-serif; font-weight: 700; font-size: clamp(52px, 9vw, 112px); line-height: .9; letter-spacing: .01em; max-width: 1000px">Be heard from<br>the back row.</h1>
+
+    <form onSubmit="{{ submit }}" style="pointer-events: auto; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 18px; margin-top: 8px">
+      <label for="code" style="font-size: 13px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: {{ labelColor }}; transition: color .3s ease">{{ label }}</label>
+      <div style="position: relative; width: 100%; max-width: 482px">
+        <input id="code" class="code-in" value="{{ code }}" onInput="{{ onCode }}" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="code-hint" style="position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; opacity: 0; font-size: 16px; cursor: text; z-index: 1">
+        <div class="boxes" style="display: flex; gap: 10px; justify-content: center">
+          <sc-for list="{{ boxes }}" as="bx" hint-placeholder-count="6">
+            <span class="{{ bx.cls }}" style="flex: 1 1 0; min-width: 0; max-width: 72px; height: 92px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid {{ bx.border }}; background: {{ bx.bg }}; color: {{ bx.fg }}; font-family: 'Barlow Condensed', Barlow, sans-serif; font-size: 48px; font-weight: 700; transition: background-color .25s ease, color .25s ease, border-color .25s ease; animation: {{ bx.anim }}">
+              {{ bx.ch }}<sc-if value="{{ bx.caret }}" hint-placeholder-val="{{ false }}"><span style="width: 2px; height: 44px; background: var(--ink); animation: caret 1s steps(1) infinite"></span></sc-if>
+            </span>
+          </sc-for>
+        </div>
+      </div>
+      <span id="code-hint" style="font-size: 14px; color: var(--t3)">The 6-character code is on the screen at the front.</span>
+      <sc-if value="{{ ready }}" hint-placeholder-val="{{ false }}">
+        <a href="Audience.dc.html" style="position: relative; overflow: hidden; height: 60px; box-sizing: border-box; padding: 0 40px; display: flex; align-items: center; gap: 12px; background: var(--primary); color: var(--onprimary); text-decoration: none; font-weight: 700; font-size: 16px; letter-spacing: .2em; text-transform: uppercase">
+          <span style="position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(127,127,127,.25), transparent); animation: sweep 1.6s ease-in-out infinite"></span>
+          <span style="position: relative">Join class</span>
+          <svg style="position: relative" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+        </a>
+      </sc-if>
+      <sc-if value="{{ notReady }}" hint-placeholder-val="{{ true }}">
+        <span aria-hidden="true" style="height: 60px; box-sizing: border-box; padding: 0 40px; display: flex; align-items: center; border: 1px solid var(--line2); color: var(--t3); font-weight: 700; font-size: 16px; letter-spacing: .2em; text-transform: uppercase">Join class</span>
+      </sc-if>
+    </form>
+  </main>
+
+  <footer style="position: relative; display: flex; justify-content: center; gap: 36px; flex-wrap: wrap; padding: 0 24px 32px; font-size: 13px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--t3); pointer-events: none">
+    <span>Ask anonymously</span><span aria-hidden="true">·</span><span>Vote live</span><span aria-hidden="true">·</span><span>Answers from your slides</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { code: '', mx: 0, my: 0, bursts: [], lockedAt: 0 }; }
+  renderVals() { return Object.assign(this.baseVals(), this.themeVals()); }
+  themeVals() {
+    const st = this.state.dark;
+    const dark = st === undefined || st === null ? (this.props.dark ?? true) : st;
+    return { theme: dark ? 'br-dark' : 'br-light', isDark: dark, isLight: !dark,
+      themeLabel: dark ? 'Switch to light mode' : 'Switch to dark mode',
+      toggleTheme: () => this.setState({ dark: !dark }) };
+  }
+  baseVals() {
+    const s = this.state;
+    const code = s.code, ready = code.length === 6;
+    const R = [
+      ['M20 6L9 17l-5-5', '#2BD67B'],
+      ['M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z', '#FF6B9A'],
+      ['M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01', '#FFB020'],
+      ['M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z', '#4DA3FF']
+    ];
+    return {
+      code, ready, notReady: !ready,
+      label: ready ? 'Code locked in' : 'Enter class code',
+      labelColor: ready ? 'var(--live)' : 'var(--t2)',
+      parA: 'translate(' + (s.mx * -10) + 'px,' + (s.my * -10) + 'px)',
+      parB: 'translate(' + (s.mx * -24) + 'px,' + (s.my * -24) + 'px)',
+      onMove: (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        this.setState({ mx: ((e.clientX - r.left) / r.width - 0.5) * 2, my: ((e.clientY - r.top) / r.height - 0.5) * 2 });
+      },
+      burst: (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        const id = Math.random(), k = Math.floor(Math.random() * R.length);
+        this.setState({ bursts: [...this.state.bursts.slice(-14), { id, k, x: (e.clientX - r.left) + 'px', y: (e.clientY - r.top) + 'px' }] });
+        setTimeout(() => this.setState({ bursts: this.state.bursts.filter((b) => b.id !== id) }), 1700);
+      },
+      bursts: s.bursts.map((b) => ({ x: b.x, y: b.y, icon: R[b.k][0], c: R[b.k][1] })),
+      onCode: (e) => {
+        const v = (e.target.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+        this.setState({ code: v, lockedAt: v.length === 6 && code.length !== 6 ? Date.now() : s.lockedAt });
+      },
+      submit: (e) => e.preventDefault(),
+      boxes: [0, 1, 2, 3, 4, 5].map((i) => {
+        const ch = code[i] || '';
+        const filled = !!ch, active = i === code.length && !ready;
+        return { ch, caret: active, cls: active ? 'box-on' : '',
+          border: ready ? 'var(--primary)' : filled ? 'var(--ink)' : active ? 'var(--ink)' : 'var(--line2)',
+          bg: ready ? 'var(--primary)' : 'transparent',
+          fg: ready ? 'var(--onprimary)' : 'var(--ink)',
+          anim: ready ? 'lock .35s ease ' + (i * 0.06) + 's both' : 'none' };
+      }),
+      ambient: [
+        ['Can you repeat that?', '6%', '18s', '0s'],
+        ['Why is it O(nW)?', '80%', '22s', '3s'],
+        ['Is this on the exam?', '12%', '20s', '9s'],
+        ['Great example', '72%', '19s', '12s'],
+        ['Slide 14 again?', '4%', '24s', '15s'],
+        ['How do we rebuild the items?', '78%', '21s', '7s']
+      ].map(([text, x, dur, delay]) => ({ text, x, dur, delay }))
+    };
+  }
+}
+</script>
+</body>
+</html>
