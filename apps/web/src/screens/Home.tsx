@@ -1,64 +1,119 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { lookupSession } from "@backrow/client";
-import { CODE_ALPHABET, CODE_LENGTH } from "@backrow/shared";
 import { HTTP_URL } from "../lib/config";
 import { navigate } from "../lib/router";
+import { cleanCode, isComplete, joinOutcome, LOOKALIKE_HINT } from "../state/home";
 import { httpErrorText } from "../state/text";
-
-/** Uppercase, drop anything outside the code alphabet, cap at the code length. */
-export const cleanCode = (raw: string): string =>
-  [...raw.toUpperCase()].filter((c) => CODE_ALPHABET.includes(c)).join("").slice(0, CODE_LENGTH);
+import { Button, Dots, Icon, Link, ThemeToggle } from "../components/ui";
+import { CodeBoxes } from "../components/home/CodeBoxes";
+import { Starfield } from "../components/home/Starfield";
+import "../styles/home.css";
 
 export function Home() {
   const [code, setCode] = useState("");
+  const [lookalike, setLookalike] = useState(false);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  // Bumped on every edit, so a lookup that returns after the code changed is ignored.
+  const attempt = useRef(0);
+
+  const ready = isComplete(code);
+
+  const onInput = (raw: string) => {
+    const cleaned = cleanCode(raw);
+    attempt.current++;
+    setBusy(false);
+    setCode(cleaned.code);
+    setLookalike(cleaned.rejected);
+    setError(undefined);
+  };
 
   const join = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (code.length !== CODE_LENGTH) return;
+    if (!ready || busy) return;
+    const mine = ++attempt.current;
     setBusy(true);
     setError(undefined);
     try {
-      const session = await lookupSession(HTTP_URL, code);
-      if (!session) setError("There's no session with that code.");
-      else if (session.state === "closed") setError("That session has ended.");
-      else navigate(`/join/${code}`);
+      const outcome = joinOutcome(code, await lookupSession(HTTP_URL, code));
+      if (mine !== attempt.current) return;
+      if (outcome.kind === "go") navigate(outcome.path);
+      else setError(outcome.text);
     } catch (err) {
-      setError(httpErrorText(err));
+      if (mine === attempt.current) setError(httpErrorText(err));
     } finally {
-      setBusy(false);
+      if (mine === attempt.current) setBusy(false);
     }
   };
 
+  const message = error ?? (lookalike ? LOOKALIKE_HINT : "");
+
   return (
-    <main className="home">
-      <h1>Backrow</h1>
-      <p className="lede">Live polls, questions and reactions, plus an assistant that answers from the course material.</p>
-      <form className="join-form" onSubmit={join}>
-        <label htmlFor="code">Join a session</label>
-        <input
-          id="code"
-          className="code-input"
-          value={code}
-          onChange={(e) => setCode(cleanCode(e.target.value))}
-          placeholder="K7MXQP"
-          inputMode="text"
-          autoCapitalize="characters"
-          autoComplete="off"
-          spellCheck={false}
-        />
-        <button disabled={busy || code.length !== CODE_LENGTH}>{busy ? "Checking…" : "Join"}</button>
-        {error && (
-          <p className="notice" role="alert">
-            {error}
+    <div className="home">
+      <Starfield />
+
+      <header className="home-head">
+        <span className="wordmark">Backrow</span>
+        <div className="home-actions">
+          <ThemeToggle />
+          <Link to="/present" className="btn btn-outline btn-caps home-present">
+            I'm presenting
+          </Link>
+        </div>
+      </header>
+
+      <main className="home-main">
+        <p className="home-eyebrow">
+          <span className="dot dot-pulse home-live" aria-hidden="true" />
+          Live classroom engagement
+        </p>
+        <h1 className="home-title">
+          Be heard from
+          <br />
+          the back row.
+        </h1>
+
+        <form className="home-form" onSubmit={join} noValidate>
+          <label htmlFor="code" className={`home-label${ready ? " is-locked" : ""}`}>
+            {ready ? "Code locked in" : "Enter class code"}
+          </label>
+          <CodeBoxes
+            id="code"
+            code={code}
+            onInput={onInput}
+            locked={ready && !error}
+            invalid={Boolean(error)}
+            describedBy="code-hint code-msg"
+          />
+          <p id="code-hint" className="home-hint">
+            The 6-character code is on the screen at the front.
           </p>
-        )}
-      </form>
-      <p className="or">or</p>
-      <button className="ghost big" onClick={() => navigate("/present")}>
-        Start presenting
-      </button>
-    </main>
+          <p id="code-msg" className={`home-msg${error ? " is-error" : ""}`} aria-live="polite">
+            {message}
+          </p>
+          <Button
+            type="submit"
+            size="lg"
+            variant={ready ? "primary" : "outline"}
+            className={`home-join${ready && !busy ? " is-ready" : ""}`}
+            disabled={!ready}
+            aria-disabled={busy || undefined}
+            aria-busy={busy || undefined}
+          >
+            {ready && !busy && <span className="home-sweep" aria-hidden="true" />}
+            <span>{busy ? "Checking" : "Join class"}</span>
+            {busy ? <Dots /> : <Icon name="arrowRight" size={18} strokeWidth={2.4} />}
+          </Button>
+        </form>
+      </main>
+
+      <footer className="home-foot">
+        <span>Ask anonymously</span>
+        <span aria-hidden="true">·</span>
+        <span>Vote live</span>
+        <span aria-hidden="true">·</span>
+        <span>Answers from your slides</span>
+      </footer>
+    </div>
   );
 }

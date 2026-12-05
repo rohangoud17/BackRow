@@ -39,11 +39,24 @@ export const deleteDocument = (courseId: string, courseToken: string, docId: str
     { [COURSE_TOKEN_HEADER]: courseToken }
   );
 
+export interface UploadHooks {
+  /** The document exists (status "uploading") once the server has presigned it. */
+  onCreated?: (docId: string) => void;
+  /** Bytes sent to S3 so far. */
+  onProgress?: (loaded: number) => void;
+}
+
 /**
- * Upload a file: ask for a presigned POST, then send the file straight to S3,
- * exactly as the ingest smoke test does. The bytes never pass through Lambda.
+ * Upload a file: ask for a presigned POST, then send the file straight to S3.
+ * The bytes never pass through Lambda. XHR rather than fetch, because only XHR
+ * reports upload progress.
  */
-export async function uploadDocument(courseId: string, courseToken: string, file: File): Promise<string> {
+export async function uploadDocument(
+  courseId: string,
+  courseToken: string,
+  file: File,
+  hooks: UploadHooks = {}
+): Promise<string> {
   const start = await call<{
     docId: string;
     contentType: string;
@@ -52,15 +65,25 @@ export async function uploadDocument(courseId: string, courseToken: string, file
     filename: file.name,
     bytes: file.size,
   });
+  hooks.onCreated?.(start.docId);
 
   const form = new FormData();
   for (const [k, v] of Object.entries(start.upload.fields)) form.append(k, v);
   form.append("file", new Blob([file], { type: start.contentType }), file.name);
-  const res = await fetch(start.upload.url, { method: "POST", body: form });
-  if (res.status !== 204 && res.status !== 201 && res.status !== 200) {
+
+  const status = await new Promise<number>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", start.upload.url);
+    xhr.upload.onprogress = (e) => hooks.onProgress?.(e.loaded);
+    xhr.onload = () => resolve(xhr.status);
+    xhr.onerror = () => reject(new TypeError("upload failed"));
+    xhr.send(form);
+  });
+  if (status !== 204 && status !== 201 && status !== 200) {
     // S3 answers a broken policy condition (size or type) with 403 and XML.
-    throw new HttpError(res.status, res.status === 403 ? "FILE_TOO_LARGE" : undefined, `upload failed: ${res.status}`);
+    throw new HttpError(status, status === 403 ? "FILE_TOO_LARGE" : undefined, `upload failed: ${status}`);
   }
+  hooks.onProgress?.(file.size);
   return start.docId;
 }
 

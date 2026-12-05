@@ -1,0 +1,406 @@
+/*
+ * Audience (docs/design/Audience.dc.html). Phone first: header, scrolling
+ * panel, reaction dock, tab bar. On wider screens it stays a centered column.
+ *
+ * The pre-redesign stylesheet still sets global button/h1/p rules, so every
+ * custom button here sets its own border, radius, padding, background and
+ * wrapping. That goes away with styles.css after session 7.
+ */
+
+.aud {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  max-width: 640px;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+}
+@media (min-width: 641px) {
+  .aud { border-left: var(--border) solid var(--line); border-right: var(--border) solid var(--line); }
+}
+
+/* The toast sits above the dock and tab bar, not over them. */
+:root:has(.aud) .toast-region { bottom: calc(148px + env(safe-area-inset-bottom)); }
+
+/* --- header -------------------------------------------------------------- */
+
+.aud-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: var(--s-4) 18px var(--s-3);
+  background: var(--surface);
+  border-bottom: var(--border) solid var(--line);
+}
+.aud-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.aud-kicker { font-size: var(--fs-xs); font-weight: 600; color: var(--t3); }
+.aud-code {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.aud-head-actions { flex: none; display: flex; align-items: center; gap: var(--s-2); }
+
+/* --- main ---------------------------------------------------------------- */
+
+.aud-main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-4) var(--s-2);
+}
+
+.aud-panel { display: flex; flex-direction: column; gap: var(--s-3); }
+
+.aud-banner {
+  margin: 0;
+  padding: 10px var(--s-3);
+  border-radius: var(--radius);
+  background: var(--asoft);
+  color: var(--atext2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.aud-empty { margin: 0; font-size: 14px; color: var(--t3); }
+.aud-empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-8) var(--s-5);
+  border: var(--border) dashed var(--line2);
+  border-radius: var(--radius);
+  color: var(--t3);
+  text-align: center;
+}
+.aud-empty-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--ink); }
+
+/* --- composer and sort ---------------------------------------------------- */
+
+.aud-composer { display: flex; flex-direction: column; gap: 6px; }
+.aud-composer-row { display: flex; gap: var(--s-2); }
+.aud-composer-row .input { flex: 1; }
+.aud-chars { align-self: flex-end; font-size: var(--fs-xs); color: var(--t3); }
+.aud-chars.is-low { color: var(--otext); font-weight: 600; }
+
+.aud-sort { display: flex; gap: 6px; }
+.aud-sort-btn {
+  height: 34px;
+  padding: 0 var(--s-3);
+  border: var(--border-strong) solid var(--line3);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--t4);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--track-caps);
+  cursor: pointer;
+  transition: transform var(--dur-press) ease, background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+.aud-sort-btn.is-on { background: var(--strong); border-color: var(--strong); color: var(--onstrong); }
+.br-dark .aud-sort-btn.is-on { background: var(--primary); border-color: var(--primary); color: var(--onprimary); }
+.aud-sort-btn:active { transform: scale(0.94); }
+
+/* --- questions ------------------------------------------------------------ */
+
+.aud-questions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aud-q {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: 14px;
+  border: var(--border-strong) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.aud-q.is-fresh { border-color: var(--focus); animation: slideIn 0.5s ease; }
+
+.aud-vote {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 48px;
+  min-height: 52px;
+  padding: 0;
+  border: var(--border-strong) solid var(--line3);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--t4);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--dur-press) ease, background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+.aud-vote:active:not([aria-disabled="true"]) { transform: scale(0.94); }
+.aud-vote.is-on { background: var(--primary); border-color: var(--primary); color: var(--onprimary); cursor: default; }
+.aud-vote[aria-disabled="true"]:not(.is-on) { cursor: not-allowed; color: var(--t3); }
+.aud-vote .is-bumped { display: inline-block; animation: pop 0.35s ease; }
+
+.aud-q-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.aud-q-text { margin: 0; font-size: var(--fs-md); line-height: 1.45; overflow-wrap: anywhere; }
+.aud-q-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.aud-q-age { font-size: var(--fs-xs); color: var(--t3); }
+
+/* --- poll ----------------------------------------------------------------- */
+
+.aud-poll { padding: 18px; gap: var(--s-3); }
+.aud-poll-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.aud-poll-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--t3);
+}
+.aud-poll-state.is-open { color: var(--otext); }
+.aud-poll-state.is-open::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warn);
+  --pulse-color: var(--warn);
+  animation: pulse 1.8s infinite;
+}
+.aud-poll-total { font-size: var(--fs-xs); font-weight: 600; color: var(--t3); }
+.aud-poll-q {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.aud-options { display: flex; flex-direction: column; gap: var(--s-2); }
+.aud-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: 52px;
+  padding: 12px 14px;
+  overflow: hidden;
+  border: 2px solid var(--line3);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+  transition: transform var(--dur-press) ease, border-color var(--dur-fast) ease;
+}
+.aud-option:hover:not(.is-locked) { border-color: var(--ink); }
+.aud-option:active:not(.is-locked) { transform: scale(0.98); }
+.aud-option.is-mine { border-color: var(--primary); }
+.aud-option.is-locked { cursor: default; }
+.aud-option-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--w, 0%);
+  background: var(--nsoft);
+  transition: width var(--dur-slow) var(--ease-out);
+}
+.aud-option.is-mine .aud-option-fill { background: var(--pfill); }
+.aud-option-label { position: relative; display: flex; align-items: center; gap: var(--s-2); overflow-wrap: anywhere; }
+.aud-option-pct { position: relative; flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.aud-poll-note { margin: 0; font-size: var(--fs-sm); color: var(--t3); }
+
+/* --- reactions ------------------------------------------------------------ */
+
+.aud-floats {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(124px + env(safe-area-inset-bottom));
+  height: 0;
+  z-index: var(--z-floats);
+  pointer-events: none;
+}
+.aud-float {
+  position: absolute;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-left: -18px;
+  border-radius: 50%;
+  color: var(--bg);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  animation: floatUp 1.6s ease-out forwards;
+}
+
+.aud-dock {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: var(--s-2) var(--s-3);
+  background: var(--surface);
+  border-top: var(--border) solid var(--line);
+}
+.aud-react {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-1);
+  min-width: 0;
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--nsoft2);
+  color: var(--react);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--dur-press) ease;
+}
+.aud-react:active:not(:disabled) { transform: scale(0.9); }
+.aud-react:disabled { cursor: not-allowed; }
+.aud-react-n { color: var(--t4); font-variant-numeric: tabular-nums; }
+
+/* --- tabs ------------------------------------------------------------------ */
+
+.aud-tabs {
+  flex: none;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--surface);
+  border-top: var(--border) solid var(--line);
+}
+.aud-tablist { display: flex; height: 64px; }
+.aud-tab {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-1);
+  padding: 0;
+  border: 0;
+  border-top: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--t3);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--track-caps);
+  cursor: pointer;
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+.aud-tab.is-on { color: var(--atext); border-top-color: var(--primary); }
+.aud-tab:focus-visible { outline-offset: -4px; }
+.aud-badge {
+  position: absolute;
+  top: var(--s-2);
+  right: 28%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius);
+  background: var(--warn);
+  color: #000000;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  animation: pop 0.4s ease;
+}
+
+/* --- desktop: two columns (≥ 1024px, Audience.tsx WIDE_QUERY) ---------------- */
+
+.aud.aud-wide { max-width: 1320px; }
+.aud-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 440px);
+}
+.aud-col { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.aud-wide .aud-main { padding: var(--s-5) var(--s-6); gap: var(--s-4); }
+.aud-wide .aud-dock { padding: var(--s-2) var(--s-6); }
+.aud-wide .aud-floats { bottom: 60px; }
+.aud-aside {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-left: var(--border) solid var(--line);
+}
+.aud-section {
+  margin: var(--s-1) 0 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--t2);
+}
+:root:has(.aud-wide) .toast-region { bottom: 84px; }
+
+/* --- gate screens ---------------------------------------------------------- */
+
+.gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-4);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--s-6);
+  text-align: center;
+}
+.gate-code {
+  font-family: var(--font-display);
+  font-size: var(--fs-3xl);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--t2);
+}
+.gate-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.gate-text { margin: 0; max-width: 34ch; font-size: var(--fs-md); color: var(--t2); }
+.gate-text .dots span { background: currentColor; }

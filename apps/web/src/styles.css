@@ -82,13 +82,8 @@ input:focus, button:focus-visible { outline: 2px solid var(--brand); outline-off
 .pill-bad .dot { background: var(--bad); }
 .code-chip { font-family: ui-monospace, Consolas, monospace; font-weight: 700; letter-spacing: 0.12em; }
 
-/* home */
-.home, .center { max-width: 420px; margin: 0 auto; padding: 3rem 1rem; text-align: center; }
-.lede { color: var(--muted); margin-bottom: 2rem; }
-.join-form { display: grid; gap: 0.6rem; }
-.join-form label { font-weight: 600; }
-.code-input { text-align: center; font-size: 1.8rem; letter-spacing: 0.3em; text-transform: uppercase; font-family: ui-monospace, Consolas, monospace; }
-.or { color: var(--muted); margin: 1.2rem 0; }
+/* centered pages (not found, not configured) */
+.center { max-width: 420px; margin: 0 auto; padding: 3rem 1rem; text-align: center; }
 
 /* audience: single column, phone first; room at the bottom for the dock */
 .audience { max-width: 640px; margin: 0 auto; padding: 0 0.8rem 7rem; }

@@ -1,6 +1,6 @@
 # UI redesign plan (apps/web)
 
-Status: **approved; sessions 1–2 done.** See [Decisions](#decisions) and the [Session checklist](#session-checklist).
+Status: **approved; sessions 1–6 done.** See [Decisions](#decisions) and the [Session checklist](#session-checklist).
 
 ## Scope and rules
 
@@ -149,7 +149,7 @@ Features the designs show that the current backend can't support. Each degrades 
    - *Degrade:* chips read "[1] Lecture 04 · p. 3". Expanding a chip shows the document title and page, without a quote.
 8. **"Helpful?" rating.** There is no endpoint. *Degrade:* omitted.
 9. **Suggested questions.** There's no source for audience suggestions.
-   - *Degrade:* omitted for the audience.
+   - *Degrade:* the audience gets a row labelled "Try asking" with three generic starter prompts that work for any course ("What are the main ideas covered so far?"). They are never presented as what the class is asking. (Changed in session 5, when the side panel's spec asked for suggested prompts; kept by decision 8.)
    - The presenter panel shows the current insights topics as one-tap prompts, but only when they exist.
 10. **Pause and resume.** The lifecycle is lobby → active → closed, one way.
     - *Degrade:* "Start session" (lobby → active).
@@ -161,9 +161,20 @@ Features the designs show that the current backend can't support. Each degrades 
     - *Degrade:* refresh every 30 s while the Live step is visible (Page Visibility API), plus a manual refresh.
     - I'll check the cost of that rate in session 7.
 13. **"Paused. Students see Session ended."** This follows from gap 10: once ended, students see "Session ended", and that is final.
+14. **Taking back an upvote.** The design's upvote toggles, but the server has no way to remove an upvote, and a repeat is `ALREADY_UPVOTED`. Found in session 4.
+    - *Degrade:* once you upvote, the button stays pressed. It is still focusable, but pressing it again does nothing.
+15. **Empty question list on join.** The server skips the `questionList` frame when a session has no visible questions (and skips the reaction and poll snapshots when they're empty). So the client can't tell "empty" from "not arrived yet". Found in session 5.
+    - *Degrade:* 1.5 s after joining with no list, the list counts as loaded (`questionsSettled`).
+    - Every full list bumps `questionsEpoch`, and views treat it as a baseline: a list that arrives late never animates or counts as new.
+    - *Cost:* after a reconnect, questions posted during the drop count as seen rather than new.
+    - Always sending the list, even when empty, would remove the timer. That's a backend change, for later.
+16. **A document stuck in "uploading".** If the browser's POST to S3 fails after the server has presigned it, the document record stays `uploading`. The server refuses to delete it (`DOCUMENT_BUSY`), and no ingest ever moves it on. Found in session 6.
+    - *Degrade:* the upload row shows the failure, and the document row stays "Uploading…" with no delete button.
+    - While it exists, the console keeps re-listing documents every 3 s on the Course step. That's one cheap GET each time, with no AI involved.
+    - The fix would be an expiry on `uploading` records, or letting them be deleted. That's a backend change, for later.
 
 Not gaps, only mappings:
-- The design's "Access code" field means the creator key when creating a course, or the course id plus course token when attaching an existing one.
+- The design's "Access code" field is the creator key, used when creating a course. Attaching an existing course asks for its "Course ID" and "Course token" by those names (session 6).
 - A document's "Ready · 18 pages" comes from `DocumentSummary.pages`.
 - "Answered in class" comes from the question state `answered`.
 - The presenter's "Answered" toggle back is `restore`.
@@ -207,22 +218,87 @@ Each session ends with lint, typecheck, test and `build:web` green, a `git commi
   - Style guide screen.
   - Contrast unit test.
   - `uqr` installed. Its bundle size is measured in session 8, when the QR code is built (until something imports it, it isn't in the bundle).
-- [ ] **3. Home.**
+- [x] **3. Home.**
   - Code boxes with the lock animation, parallax starfield, ambient chips, click bursts, join gate (`lookupSession`), error states.
   - Tests for code cleaning and the gate flow.
-- [ ] **4. Audience: Questions, Poll, reactions.**
+  - *Differences from the mockup, and why:*
+    - Typing a look-alike character (O/0, I/1/L, S/5, B/8, Z/2) shows a hint rather than being dropped silently, since codes never use them.
+    - Empty boxes use `--line3`, not `--line2`, so the control's border meets 3:1.
+    - On screens narrower than 520px, the drifting chips are hidden: they covered the footer and ran off the right edge.
+    - The join button stays a real (disabled) button rather than a placeholder span.
+- [x] **4. Audience: Questions, Poll, reactions.**
   - Header, tab bar with badges, composer with character count, Top/Newest sort, question cards (slide-in, count pop, "Answered in class", age).
   - Poll voting card, reaction dock and floats, toasts.
   - Gate, not-found and ended screens.
   - `activity.ts` and `audienceUi.ts` with tests.
-- [ ] **5. Audience: Ask AI.**
+  - *Differences from the mockup, and why:*
+    - The Ask AI tab shows the pre-redesign assistant until session 5.
+    - The server doesn't confirm a posted question to its sender. So "Posted anonymously" waits 1.2 s, and is dropped if a Q&A error (such as the 10-second rate limit) arrives first. In that case the draft is put back so the text isn't lost.
+    - The character limit is the server's 500, not the mockup's 200.
+    - The header shows "Live session" and the code (gap 1), and "N connected" (gap 3). Only connection changes are announced, not every change in the count.
+    - Upvotes are one-way (gap 14). Votes lock once accepted, and "Vote counted" appears only after `voteAccepted` (gap 5).
+    - On screens wider than 640px the screen stays a centered column.
+    - The tabs are a real tablist: arrow keys, Home and End, one tab stop, and badge text for screen readers.
+  - *Also fixed:* the pre-redesign stylesheet now loads before `ui.css`. Its `.card`, `.pill` and `.tag` had been overriding the primitives since session 2, which showed as title-cased tags and white focus rings instead of `--focus`.
+  - *Bundle* (production build; one bundle for the whole app, so this is what a student downloads before fonts): JS 101.3 KB gzipped, up from 97.7 KB after session 3; CSS 7.1 KB gzipped, up from 5.9 KB. The audience screen's own code, measured separately with React and `@backrow/*` external (it includes the shared `ui/` primitives and the old assistant), is 27.1 KB minified, 9.9 KB gzipped. `audience.css` is 2.5 KB gzipped.
+- [x] **5. Audience: Ask AI.**
   - `AssistantThread` with thinking dots, streaming caret, citation chips, not-found and failure states, timeout, and the no-course empty state.
   - Shared with the presenter panel. Tests for the thread view model.
-- [ ] **6. Presenter setup.**
+  - *Built:*
+    - The shared `AssistantThread`: privacy note, a thread with "Searching the course material", a streaming caret and styled `[n]` markers.
+    - Citation chips with document and page only. Expanding a chip shows the full title and page, never a quote.
+    - Notes for cut-short, lost-delta and cached answers.
+    - Not-found and refused replies look like notices; failures look like errors, with "Ask again".
+    - A composer that says why it's blocked.
+    - Generic starter prompts (gap 9).
+    - A polite live region that reads whole sentences only.
+    - An Ask AI tab badge for answers that finish while you're on another tab.
+    - Desktop (≥ 1024px): two columns, with the poll (only while one exists) and questions on the left and the assistant panel on the right. No tab bar there, and everything on screen counts as seen.
+    - The old `components/Assistant.tsx` is removed.
+  - *Fixed:*
+    - Badges and new-question animation in sessions that start empty (gap 15). Session 4's test had a seed question, which hid this.
+    - A class name collision: `.aud-left` was both the character counter and the new column. The counter is now `.aud-chars`.
+  - *Verified on dev (headless Edge, 31 checks):*
+    - No course: unavailable in both layouts.
+    - An off-topic question gets the not-found reply, which needs no model call.
+    - A second ask within 10 s is rate limited, and "Ask again" refills the question.
+    - Badge and layout switching.
+    - An answer with a citation chip, at phone and desktop width.
+  - *Bedrock use:* the on-topic question ("What is memoization?") was answered once, in the first run. That run can't tell whether it was generated or served from the cache. Every later run was a cache hit ("served from a saved answer"). Off-topic asks cost one embedding each and no generation. About 10 asks of the course's 200 per day were used.
+  - *Bundle:* JS 103.5 KB gzipped (101.3 KB after session 4); CSS 7.8 KB gzipped (7.1 KB). The audience screen's own code is 33.1 KB minified, 11.9 KB gzipped, with React and `@backrow/*` external. `assistant.css` is 1.4 KB gzipped.
+- [x] **6. Presenter setup.**
   - Step nav, the Course step (create or attach, drop zone and browse, document rows with status and fail reasons, delete, the "token shown once" panel), the Session step, and "Create session and go live".
   - `presenterFlow.ts` with tests.
+  - *Built:*
+    - A step nav (Course material → Session → Live) with numbered dots, ✓ for steps behind you, `aria-current="step"`. Live stays disabled until a session exists. The console opens on Live when this tab already has a session.
+    - **Course step.** New course (Course name, "Access code") or existing course (Course ID, Course token, checked against the server before anything is stored). After creating, a "Save your course token" panel shows the ID and token once, with copy buttons.
+    - A drop zone with a keyboard-reachable "browse" button and multi-file picking. Files are checked in the browser first with the server's own rules (`classifyUpload`, the size limits, empty files), so a .pptx gets "Export to PDF" without a request.
+    - Uploads go one at a time in drop order. Each has a progress bar from XHR upload events, since fetch reports no progress.
+    - Document rows: "Ready · N pages", "Uploading…" or "Processing…" with dots, and "Failed" with the human reason from `FAIL_REASON_TEXT`. The list re-polls every 3 s while anything is in flight (`useCourseDocs`) and stops once all rows have settled.
+    - Delete through a confirmation dialog. `ConfirmDialog` is a new primitive on native `<dialog>`: the page behind is inert, Escape cancels, and focus starts on Cancel.
+    - The security note: the access code and course token are forgotten when the tab closes, and are never put in a link.
+    - **Session step.** Names the course and its count of ready documents, warns when none are ready yet, and offers "Create session". There's no title field (gap 1).
+    - **Live join card.** "Join at <host>", the 56px code, Copy link (toast), and Start session. End session asks first and says it's final. A status line shows "Not started / Live · N connected / Ended", and "Start a new session" appears once the session has ended. The live panels below it are still the pre-redesign ones until session 7.
+    - Once a session exists, the course can't be swapped, though documents can still be added or deleted.
+    - `presenterFlow.ts` (steps, marks, lock, summaries, lifecycle button, status line) and `uploads.ts` (validation, upload queue, document labels), with 28 tests. The old `components/Course.tsx` is removed.
+    - Error text says "access code" instead of "creator key".
+  - *Departures from the mockup:*
+    - The button reads "Create session", not "Create session and go live". Sessions start in the lobby, and the presenter starts them from the join card.
+    - No "Open projector view" link yet: the projector is a placeholder until session 8.
+    - The drop zone also takes .txt and .md, which the backend accepts, and its hint says so.
+    - "Continue without course material" when no course is attached, since the step is optional.
+  - *Fixed:* reloading the console after ending a session sat on "Connecting…". The server refuses the presenter's rejoin with `SESSION_CLOSED` and sends no state back. It now reads "Ended" and offers a new session.
+  - *Found:* gap 16 (a document stuck in "uploading").
+  - *Verified on dev (headless Edge, 39 checks, run in both themes, AI-free):*
+    - Creating a course with a wrong access code is rejected (`INVALID_CREATOR_KEY`), so no course was created.
+    - Attaching with a wrong token is rejected. Attaching the existing dev course by ID and token works.
+    - A .pptx is refused in the browser. A fake PDF and a whitespace-only .txt upload with progress, show Uploading… or Processing…, then fail with "This file isn't a valid PDF." and "No text could be found in this file.". Both fail before any embedding call.
+    - Delete: Escape cancels, Delete removes. The run then checks that the course is back to exactly its original documents, and it deletes any `e2e-` leftovers in a finally block.
+    - Create session, big code, copy link (clipboard read back), Start, course locked, End (Cancel keeps it live, confirm ends it), reload, and start a new session.
+    - Secrets are in sessionStorage only, never in the URL, localStorage or cookies. No horizontal overflow at 390px.
+  - *Bundle:* JS 107.2 KB gzipped (103.5 KB after session 5); CSS 9.0 KB gzipped (7.8 KB). The audience screen's own code is unchanged at 11.9 KB gzipped. The presenter screen's own code is 13.7 KB gzipped, with React and `@backrow/*` external.
 - [ ] **7. Presenter live console.**
-  - Join card (copy link, start/end with confirmation), reaction rates over 5 min, moderation list (answer/restore, hide/restore, NEW tag, dimmed hidden questions).
+  - Join card restyle only (built in session 6), reaction rates over 5 min, moderation list (answer/restore, hide/restore, NEW tag, dimmed hidden questions).
   - Poll control (draft composer → launch → close → new), insights card with auto-refresh, confused alert, collapsible assistant panel, toasts.
   - `reactionWindow.ts` with tests.
 - [ ] **8. Projector and polish.**
@@ -239,3 +315,19 @@ Settled on 2026-12-04. Future sessions should not ask about these again.
 2. **Reactions.** The six backend reactions use the labels Got it, Love it, Funny, Interesting, Nice one and Confused. They are drawn as stroke icons, not emoji. Approved as built. The backend indices and their order are unchanged.
 3. **Home drifting chips.** Kept. They are decorative, `aria-hidden`, generic example questions that never claim to be live, and they are off under `prefers-reduced-motion`.
 4. **`uqr` size check.** Moved to session 8, where the QR code is built.
+5. **Home departures from the mockup** (approved 2026-12-04, after session 3):
+   - A look-alike character (O/0, I/1/L, S/5, B/8, Z/2) shows a hint instead of being dropped silently.
+   - Empty code boxes use `--line3` borders, for 3:1 contrast.
+   - Drifting chips are hidden on screens narrower than 520px.
+   - The join button is a real disabled button, not a placeholder span.
+6. **Audience departures from the mockup** (approved 2026-12-04, after session 4):
+   - "Posted anonymously" waits 1.2 s and is dropped on a Q&A error, which puts the draft back.
+   - Upvotes are one-way (gap 14).
+   - The question limit is the server's 500 characters.
+   - The audience screen is a 640px centered column (until session 5's desktop layout).
+7. **Audience desktop layout** (asked for 2026-12-04, built in session 5):
+   - At ≥ 1024px the audience screen is two columns: Questions and Poll on the left, the course assistant as a right-side panel (header, streamed answers, citations, suggested prompts).
+   - Below 1024px it stays the Ask AI tab.
+8. **Audience suggested prompts** (approved 2026-12-04, after session 5): keep the three generic starters in a row labelled "Try asking" (gap 9).
+9. **Empty question list** (accepted 2026-12-04): gap 15's settle timer and snapshot baselines, including the reconnect trade-off.
+10. **Presenter scope moved into session 6** (asked for 2026-12-04): session create with the big join code, copy link, and Start/End (End asks for confirmation, since it's final). These were planned for session 7's join card.
