@@ -1,0 +1,289 @@
+/*
+ * Projector view (/present/screen). Sized in viewport units so it reads from
+ * the back of a room on any screen, with clamps so a laptop preview and a
+ * phone still work. Layout from docs/design/Projector.dc.html.
+ */
+
+.pj {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+/* The pointer and the controls get out of the way while nobody's using them. */
+.pj.is-idle { cursor: none; }
+.pj.is-idle .pj-tools:not(:focus-within) { opacity: 0; }
+
+.pj-tools {
+  position: absolute;
+  top: clamp(12px, 2vw, 28px);
+  right: clamp(12px, 2.4vw, 40px);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s-2);
+  transition: opacity var(--dur-med) ease;
+}
+
+.pj-modes { display: flex; gap: var(--s-2); }
+
+.pj-mode {
+  min-height: var(--tap);
+  padding: 0 var(--s-4);
+  border: 2px solid var(--line2);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--track-caps);
+  cursor: pointer;
+  transition: transform var(--dur-press) ease, border-color var(--dur-fast) ease;
+}
+.pj-mode:active { transform: scale(0.95); }
+.pj-mode[aria-pressed="true"] { border-color: var(--focus); }
+.pj-mode:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* --- layout --------------------------------------------------------------- */
+
+.pj-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-8);
+  padding: calc(var(--tap) + 40px) var(--s-5) var(--s-8);
+}
+
+@media (min-width: 900px) {
+  .pj-grid {
+    grid-template-columns: minmax(300px, 31vw) minmax(0, 1fr);
+    gap: clamp(32px, 3.4vw, 64px);
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: clamp(40px, 4vw, 72px) clamp(32px, 4.4vw, 80px);
+  }
+  .pj-main { padding-top: calc(var(--tap) + 8px); }
+}
+
+/* --- join column ------------------------------------------------------------ */
+
+.pj-join { display: flex; flex-direction: column; gap: clamp(16px, 1.7vw, 28px); }
+
+.pj-join-at {
+  font-size: clamp(14px, 1.25vw, 22px);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--t2);
+  overflow-wrap: anywhere;
+}
+.pj-join-at b { color: var(--ink); }
+
+.pj-code {
+  font-family: var(--font-display);
+  font-size: clamp(64px, 8.6vw, 168px);
+  line-height: 0.9;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.pj-qr-row { display: flex; align-items: center; gap: clamp(16px, 1.4vw, 24px); }
+
+.pj-qr {
+  flex: none;
+  width: clamp(150px, 14.6vw, 280px);
+  height: auto;
+  aspect-ratio: 1;
+  display: block;
+  /* The code's own quiet zone is white; this keeps the edge crisp on black. */
+  background: #ffffff;
+  border-radius: var(--radius);
+}
+
+.pj-qr-hint { font-size: clamp(15px, 1.4vw, 24px); line-height: 1.4; color: var(--t2); }
+
+.pj-foot { margin-top: auto; display: flex; flex-direction: column; gap: var(--s-4); }
+
+.pj-here {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-size: clamp(17px, 1.55vw, 26px);
+  font-weight: 600;
+}
+
+.pj-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--live);
+  animation: pulse 1.6s infinite;
+}
+.pj-dot.is-off { background: var(--line3); animation: none; }
+
+.pj-reacts { display: flex; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+
+.pj-react {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-1);
+  padding: var(--s-3) 0;
+  border-radius: var(--radius);
+  background: var(--nsoft);
+  color: var(--react);
+}
+.pj-react-n { font-size: clamp(15px, 1.25vw, 22px); font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* --- questions and poll --------------------------------------------------- */
+
+.pj-main { min-width: 0; display: flex; flex-direction: column; gap: clamp(14px, 1.4vw, 24px); }
+
+.pj-h {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 2.8vw, 52px);
+  line-height: 1.05;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.pj-banner {
+  align-self: flex-start;
+  padding: var(--s-2) var(--s-4);
+  border-radius: var(--radius);
+  background: var(--osoft);
+  color: var(--otext);
+  font-size: clamp(15px, 1.25vw, 22px);
+  font-weight: 600;
+}
+
+.pj-empty { font-size: clamp(18px, 1.7vw, 30px); line-height: 1.4; color: var(--t2); max-width: 32em; }
+
+.pj-qs { display: flex; flex-direction: column; gap: clamp(10px, 1vw, 16px); margin: 0; padding: 0; list-style: none; }
+
+.pj-q {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 1.7vw, 28px);
+  padding: clamp(14px, 1.4vw, 24px) clamp(16px, 1.8vw, 30px);
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  background: var(--nsoft);
+}
+.pj-q.is-top { border-color: var(--focus); }
+.pj-q.is-fresh { animation: slideInX 0.6s var(--ease-out); }
+
+.pj-q-votes {
+  flex: none;
+  width: clamp(52px, 5vw, 84px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--t2);
+}
+.pj-q-n {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 2.5vw, 44px);
+  line-height: 1;
+  font-weight: 700;
+  color: var(--atext);
+  font-variant-numeric: tabular-nums;
+}
+.pj-q-n.is-bumped { animation: pop 0.4s ease; }
+
+.pj-q-body { min-width: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.pj-q-text { font-size: clamp(18px, 1.9vw, 34px); line-height: 1.3; font-weight: 500; overflow-wrap: anywhere; }
+.pj-new { align-self: flex-start; font-size: clamp(12px, 0.95vw, 16px); }
+
+.pj-poll-q { font-size: clamp(20px, 2.1vw, 38px); line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; }
+
+.pj-opts { display: flex; flex-direction: column; gap: clamp(12px, 1.3vw, 22px); margin: 0; padding: 0; list-style: none; }
+.pj-opt { display: flex; flex-direction: column; gap: var(--s-2); }
+.pj-opt-head { display: flex; justify-content: space-between; gap: var(--s-4); font-size: clamp(18px, 1.8vw, 32px); }
+.pj-opt-label { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.pj-opt-pct { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.pj-bar {
+  display: block;
+  height: clamp(18px, 1.9vw, 34px);
+  border-radius: var(--radius);
+  background: var(--nsoft);
+  overflow: hidden;
+}
+.pj-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius);
+  background: var(--line3);
+  transition: width 0.8s var(--ease-out);
+  animation: grow 1s ease;
+}
+.pj-opt.is-leading .pj-bar-fill { background: var(--focus); }
+
+.pj-poll-status { font-size: clamp(15px, 1.4vw, 24px); color: var(--t2); }
+
+/* --- rising reactions ---------------------------------------------------- */
+
+.pj-bubbles {
+  position: absolute;
+  right: clamp(16px, 2.8vw, 48px);
+  bottom: 0;
+  width: clamp(120px, 15vw, 260px);
+  height: 0;
+  pointer-events: none;
+  z-index: var(--z-floats);
+}
+
+.pj-bubble {
+  position: absolute;
+  bottom: 0;
+  width: clamp(40px, 3.6vw, 60px);
+  height: clamp(40px, 3.6vw, 60px);
+  border-radius: 50%;
+  color: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+  animation: riseLg 3s ease-out forwards;
+}
+
+/* --- messages (finding the session, code entry, ended) ------------------ */
+
+.pj-msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-5);
+  max-width: 640px;
+  margin: 0 auto;
+  padding: calc(var(--tap) + 64px) var(--s-6) var(--s-8);
+  font-size: clamp(16px, 1.3vw, 20px);
+}
+.pj-msg p { color: var(--t2); line-height: 1.5; }
+.pj-msg-title {
+  font-family: var(--font-display);
+  font-size: clamp(36px, 4vw, 64px);
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.pj-entry { display: flex; flex-direction: column; gap: var(--s-2); width: 100%; }
+.pj-entry-row { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.pj-entry-input {
+  flex: 1 1 200px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}

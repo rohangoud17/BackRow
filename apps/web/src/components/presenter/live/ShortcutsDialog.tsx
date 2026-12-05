@@ -5,7 +5,15 @@ import { Button } from "../../ui";
 const GROUPS: Shortcut["group"][] = ["Session", "Questions", "Panels"];
 
 /** The "?" help: every shortcut, grouped. Native <dialog>, so Escape closes it. */
-export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  /** WCAG 2.1.4: single-key shortcuts can be turned off. */
+  enabled: boolean;
+  onEnabled: (on: boolean) => void;
+}
+
+export function ShortcutsDialog({ open, onClose, enabled, onEnabled }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -32,8 +40,18 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
           Keyboard shortcuts
         </h2>
         <p className="dialog-text">Single keys. They're off while you're typing in a field.</p>
+        <label className="lv-switch">
+          <input type="checkbox" role="switch" checked={enabled} onChange={(e) => onEnabled(e.target.checked)} />
+          <span className="lv-switch-track" aria-hidden="true">
+            <span className="lv-switch-thumb" />
+          </span>
+          <span className="lv-switch-text">
+            <b>Keyboard shortcuts</b>
+            <span>{enabled ? "On. Turn off if you use speech input or press keys by accident." : "Off. No single-key shortcut fires. This button opens this list."}</span>
+          </span>
+        </label>
         {GROUPS.map((g) => (
-          <section key={g} className="lv-keys-group" aria-label={g}>
+          <section key={g} className={`lv-keys-group${enabled ? "" : " is-off"}`} aria-label={g}>
             <h3 className="lv-kicker">{g}</h3>
             <dl>
               {SHORTCUTS.filter((s) => s.group === g).map((s) => (

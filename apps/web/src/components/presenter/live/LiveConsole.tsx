@@ -19,7 +19,13 @@ import {
   type ModAction,
 } from "../../../state/moderation";
 import { joinLink } from "../../../state/presenterFlow";
-import { shortcutFor, stepIndex, type ShortcutAction } from "../../../state/shortcuts";
+import {
+  loadShortcutsEnabled,
+  saveShortcutsEnabled,
+  shortcutFor,
+  stepIndex,
+  type ShortcutAction,
+} from "../../../state/shortcuts";
 import type { Question } from "../../../state/room";
 import { ERROR_TEXT } from "../../../state/text";
 import { ConfirmDialog, Notice, useToast } from "../../ui";
@@ -41,6 +47,15 @@ interface Props extends Backrow {
   helpOpen: boolean;
   setHelpOpen: (open: boolean) => void;
   onNewSession: () => void;
+}
+
+/** localStorage, or undefined where touching it throws (some privacy modes). */
+function safeLocalStorage(): Storage | undefined {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Re-render this often so windows, ages and NEW tags move on without events. */
@@ -66,6 +81,14 @@ export function LiveConsole({
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [assistantOpen, setAssistantOpen] = useSessionFlag(ASSISTANT_OPEN_KEY, true);
   const [selected, setSelected] = useState<string>();
+  const [keysOn, setKeysOn] = useState(() => loadShortcutsEnabled(safeLocalStorage()));
+  const keysOnRef = useRef(keysOn);
+  keysOnRef.current = keysOn;
+  const setShortcuts = (on: boolean) => {
+    setKeysOn(on);
+    saveShortcutsEnabled(on, safeLocalStorage());
+    toast(on ? "Keyboard shortcuts on" : "Keyboard shortcuts off");
+  };
 
   // --- reactions and the confusion alert --------------------------------------
   const win = useReactionWindow(state.reactionTotals, state.joined);
@@ -203,7 +226,7 @@ export function LiveConsole({
   runRef.current = run;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const action = shortcutFor(e, e.target as Element | null);
+      const action = shortcutFor(e, e.target as Element | null, keysOnRef.current);
       if (!action) return;
       e.preventDefault();
       runRef.current(action);
@@ -218,6 +241,7 @@ export function LiveConsole({
   return (
     <div className={`lv${assistantOpen ? " has-asst" : ""}`}>
       <div className="lv-main">
+        <h1 className="vh">Live session {session.sessionCode}</h1>
         {alert.open && (
           <ConfusionAlert
             taps={alert.taps}
@@ -301,7 +325,7 @@ export function LiveConsole({
           restarted. You'd need a new session with a new code.
         </p>
       </ConfirmDialog>
-      <ShortcutsDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <ShortcutsDialog open={helpOpen} onClose={() => setHelpOpen(false)} enabled={keysOn} onEnabled={setShortcuts} />
     </div>
   );
 }

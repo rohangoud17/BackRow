@@ -1,4 +1,13 @@
-import { isTypingTarget, shortcutFor, SHORTCUTS, stepIndex, type KeyLike } from "./shortcuts";
+import {
+  isTypingTarget,
+  loadShortcutsEnabled,
+  saveShortcutsEnabled,
+  shortcutFor,
+  SHORTCUTS,
+  SHORTCUTS_KEY,
+  stepIndex,
+  type KeyLike,
+} from "./shortcuts";
 
 const k = (key: string, mods: Partial<KeyLike> = {}): KeyLike => ({ key, ctrlKey: false, metaKey: false, altKey: false, ...mods });
 const body = { tagName: "BODY", closest: () => null };
@@ -44,6 +53,12 @@ describe("disabled while typing", () => {
   test("inside an open dialog", () => {
     expect(isTypingTarget({ tagName: "BUTTON", closest: (sel: string) => (sel === "dialog[open]" ? {} : null) })).toBe(true);
   });
+
+  test("inside an open dialog, a checkbox too (the help's own on/off switch)", () => {
+    const inDialog = (sel: string) => (sel === "dialog[open]" ? {} : null);
+    expect(isTypingTarget({ tagName: "INPUT", type: "checkbox", closest: inDialog })).toBe(true);
+    expect(isTypingTarget({ tagName: "INPUT", type: "checkbox", closest: () => null })).toBe(false);
+  });
 });
 
 test("stepIndex wraps", () => {
@@ -52,4 +67,38 @@ test("stepIndex wraps", () => {
   expect(stepIndex(2, 3, 1)).toBe(0);
   expect(stepIndex(0, 3, -1)).toBe(2);
   expect(stepIndex(0, 0, 1)).toBe(-1);
+});
+
+describe("turning shortcuts off (WCAG 2.1.4)", () => {
+  test("off: no single-key shortcut fires, help included", () => {
+    for (const s of SHORTCUTS) {
+      for (const key of s.keys) expect(shortcutFor(k(key), body, false)).toBeUndefined();
+    }
+    expect(shortcutFor(k("j"), body, true)).toBe("next");
+  });
+
+  test("on by default, saved as on/off", () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, v: string) => void store.set(key, v) };
+    expect(loadShortcutsEnabled(storage)).toBe(true);
+    saveShortcutsEnabled(false, storage);
+    expect(store.get(SHORTCUTS_KEY)).toBe("off");
+    expect(loadShortcutsEnabled(storage)).toBe(false);
+    saveShortcutsEnabled(true, storage);
+    expect(loadShortcutsEnabled(storage)).toBe(true);
+  });
+
+  test("blocked storage: stays on, never throws", () => {
+    const broken = {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
+    };
+    expect(loadShortcutsEnabled(broken)).toBe(true);
+    expect(() => saveShortcutsEnabled(false, broken)).not.toThrow();
+    expect(loadShortcutsEnabled(undefined)).toBe(true);
+  });
 });

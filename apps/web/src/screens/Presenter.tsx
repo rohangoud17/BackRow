@@ -2,8 +2,9 @@ import { useState } from "react";
 import { loadSecrets, saveSecrets, type PresenterSecrets } from "../lib/presenterStore";
 import { useBackrow } from "../lib/useBackrow";
 import { useCourseDocs } from "../lib/useCourseDocs";
+import { useProjectorBeacon } from "../lib/projectorChannel";
 import { canVisit, courseLocked, defaultStep, type Step } from "../state/presenterFlow";
-import { IconButton, Link, ThemeToggle } from "../components/ui";
+import { Button, IconButton, Link, ThemeToggle } from "../components/ui";
 import { Stepper } from "../components/presenter/Stepper";
 import { CourseStep } from "../components/presenter/CourseStep";
 import { SessionStep } from "../components/presenter/SessionStep";
@@ -26,6 +27,8 @@ export function Presenter() {
 
   const session = secrets.session;
   const docs = useCourseDocs(secrets.course);
+  // Answers a projector tab with the session code (only the code: it's public).
+  useProjectorBeacon(session?.sessionCode);
   const backrow = useBackrow(
     session ? { role: "presenter", sessionCode: session.sessionCode, presenterToken: session.presenterToken } : undefined
   );
@@ -39,7 +42,18 @@ export function Presenter() {
           </Link>
           <Stepper step={step} secrets={secrets} onStep={go} />
           {step === "live" && session && (
-            <IconButton icon="keyboard" label="Keyboard shortcuts (?)" onClick={() => setHelpOpen(true)} />
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                icon="screen"
+                className="pr-projector"
+                onClick={() => window.open("/present/screen", "_blank", "noopener")}
+              >
+                Open projector view
+              </Button>
+              <IconButton icon="keyboard" label="Keyboard shortcuts" onClick={() => setHelpOpen(true)} />
+            </>
           )}
           <ThemeToggle />
         </div>

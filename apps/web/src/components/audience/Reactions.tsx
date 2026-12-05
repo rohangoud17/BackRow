@@ -18,7 +18,7 @@ interface DockProps {
  */
 export function ReactionDock({ state, client }: DockProps) {
   return (
-    <div className="aud-dock" role="group" aria-label="Reactions">
+    <section className="aud-dock" aria-label="Reactions">
       {REACTIONS.map((r, i) => {
         const n = state.reactionTotals[i] ?? 0;
         return (
@@ -29,15 +29,16 @@ export function ReactionDock({ state, client }: DockProps) {
             style={{ "--react": r.color } as React.CSSProperties}
             disabled={!state.joined}
             title={r.label}
-            aria-label={`${r.label} (${n})`}
             onClick={() => client.current?.react(i)}
           >
             <Icon name={r.icon} size={18} strokeWidth={2.2} />
+            {/* The name is the label then the visible count ("Got it 12"), so it contains what's on screen (WCAG 2.5.3). */}
+            <span className="vh">{r.label} </span>
             <span className="aud-react-n">{n > 999 ? `${Math.floor(n / 1000)}k` : n}</span>
           </button>
         );
       })}
-    </div>
+    </section>
   );
 }
 

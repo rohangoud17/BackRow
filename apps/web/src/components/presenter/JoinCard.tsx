@@ -23,8 +23,10 @@ export function JoinCard({ code, state, fatal, joined, memberCount, withCourse, 
   return (
     <section className="pr-join" aria-label="Join details">
       <span className="pr-join-at">Join at {window.location.host}</span>
-      <span className="pr-join-code" aria-label={`Join code ${code.split("").join(" ")}`}>
-        {code}
+      {/* aria-label is ignored on a plain span, so the spelled-out code is hidden text instead. */}
+      <span className="pr-join-code">
+        <span aria-hidden="true">{code}</span>
+        <span className="vh">Join code {code.split("").join(" ")}</span>
       </span>
       <div className="pr-join-actions">
         <button type="button" className="pr-join-btn" onClick={onCopy}>

@@ -63,11 +63,40 @@ export function isTypingTarget(t: TargetLike | null | undefined): boolean {
   if (!t) return false;
   const tag = t.tagName?.toUpperCase();
   if (tag === "TEXTAREA" || tag === "SELECT" || t.isContentEditable) return true;
-  if (tag === "INPUT") return !NON_TEXT_INPUTS.has((t.type ?? "text").toLowerCase());
+  if (tag === "INPUT" && !NON_TEXT_INPUTS.has((t.type ?? "text").toLowerCase())) return true;
+  // Inside an open dialog nothing fires, even on a checkbox (the help's own switch).
   return Boolean(t.closest?.("dialog[open]"));
 }
 
-export function shortcutFor(e: KeyLike, target: TargetLike | null | undefined): ShortcutAction | undefined {
+/**
+ * WCAG 2.1.4 (Character Key Shortcuts): single-key shortcuts can be turned
+ * off. On by default; the choice is kept in localStorage. When off, nothing
+ * here fires, "?" included; the header button still opens the help.
+ */
+export const SHORTCUTS_KEY = "backrow.shortcuts";
+
+export function loadShortcutsEnabled(storage: Pick<Storage, "getItem"> | undefined): boolean {
+  try {
+    return storage?.getItem(SHORTCUTS_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function saveShortcutsEnabled(on: boolean, storage: Pick<Storage, "setItem"> | undefined): void {
+  try {
+    storage?.setItem(SHORTCUTS_KEY, on ? "on" : "off");
+  } catch {
+    // Storage blocked: the choice lasts until reload.
+  }
+}
+
+export function shortcutFor(
+  e: KeyLike,
+  target: TargetLike | null | undefined,
+  enabled = true
+): ShortcutAction | undefined {
+  if (!enabled) return undefined;
   if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return undefined;
   if (isTypingTarget(target)) return undefined;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;

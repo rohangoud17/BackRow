@@ -1,6 +1,6 @@
 # UI redesign plan (apps/web)
 
-Status: **approved; sessions 1–7 done.** See [Decisions](#decisions) and the [Session checklist](#session-checklist).
+Status: **approved; sessions 1–8 done; PR open for review.** See [Decisions](#decisions) and the [Session checklist](#session-checklist).
 
 ## Scope and rules
 
@@ -116,7 +116,7 @@ Inline styles from the mockups become classes. The few values computed at runtim
 
 | Package | Purpose | License | Size | Status |
 |---|---|---|---|---|
-| `uqr` 0.1.3 | QR code on the projector (renders to an SVG path; no canvas, zero dependencies) | MIT | 79 KB unpacked; the gzipped bundle cost is measured in session 2, budget ≤ 8 KB | **Proposed** |
+| `uqr` 0.1.3 | QR code on the projector (renders to an SVG path; no canvas, zero dependencies) | MIT | 79 KB unpacked; **3.8 KB gzipped** in the bundle (`encode` only, measured in session 8; budget ≤ 8 KB), in the projector's lazy chunk only | **In use** (session 8) |
 | `@fontsource/barlow` + `@fontsource/barlow-condensed` 5.3.0 | Self-hosted Barlow, as used in the designs; no request to Google Fonts | OFL-1.1 (open font, not a company asset) | ~1.6 MB unpacked each; only latin-subset woff2 for weights 400–700 is imported, about 7 files of ~15–25 KB, loaded on demand | **Needs your OK** |
 
 Alternatives considered:
@@ -137,6 +137,7 @@ Features the designs show that the current backend can't support. Each degrades 
    - There is no "Too fast". The labels and icons are a proposal; tell me if you want different ones.
 3. **"Students here".** `memberCount` counts every connection, including the presenter's and the projector's, with no role breakdown.
    - *Degrade:* say "connected", not "students".
+   - *Session 8:* the projector says "N connected" for the same reason.
 4. **"N students tapped Confused in the last minute".** Reactions are taps (up to two per second per person), not people, and are counted only as totals.
    - *Degrade:* the alert counts taps in the last minute from totals deltas, with copy like "12 Confused taps in the last minute".
    - The alert threshold is a client constant, tuned in session 7.
@@ -177,6 +178,7 @@ Features the designs show that the current backend can't support. Each degrades 
     - *Degrade:* none possible on the client without a way to ask for the current tally. Live bars and reaction counts can lag a burst; the closed poll's numbers are exact.
     - Also fixed on the client: results frames can arrive out of order with no timestamp. Votes only ever add, so the room reducer keeps the per-option maximum, and a stale "open" frame can't reopen a closed poll.
     - A trailing broadcast (one more send at the end of a busy window) would fix it. That's a backend change, for later.
+    - Session 8: the same shows on the projector (two reactions in one second showed as one), so dev checks space reactions by more than 1 s as well as votes.
 
 Not gaps, only mappings:
 - The design's "Access code" field is the creator key, used when creating a course. Attaching an existing course asks for its "Course ID" and "Course token" by those names (session 6).
@@ -335,11 +337,31 @@ Each session ends with lint, typecheck, test and `build:web` green, a `git commi
     - **Re-runs:** the session 6 setup check (39, in both themes) and the session 4 audience check (41). Both scripts now space their votes across a results window (gap 17).
     - **AI use:** one ask, "What is memoization?", in the first run: an exact-cache hit ("Served from a saved answer"), which is one DynamoDB read and no Bedrock call. Every later run skipped it. Nothing else touched the assistant.
   - *Bundle:* JS 111.8 KB gzipped (107.2 KB after session 6); CSS 8.7 KB gzipped, down from 9.0 KB with `styles.css` gone. The audience screen's own code is 12.3 KB gzipped (11.9 KB; the thread gained the presenter wording and options). The presenter screen's own code is 21.6 KB gzipped (13.7 KB), with React and `@backrow/*` external. `live.css` is 2.3 KB gzipped.
-- [ ] **8. Projector and polish.**
-  - Projector: handshake and fallback, QR (record `uqr`'s gzipped bundle cost here, budget ≤ 8 KB), top questions, poll bars, Questions/Poll/Auto, its own theme, large floats.
-  - Then an accessibility pass in both themes (axe in headless Edge, keyboard-only walkthrough, reduced motion).
-  - An end-to-end run against dev: audience + presenter + projector.
-  - README and architecture doc updates, and a final gaps review.
+- [x] **8. Projector and polish.**
+  - Projector (`/present/screen`, lazy-loaded):
+    - Handshake over `BroadcastChannel("backrow.projector")`. The console answers a hello with `{type, sessionCode}`, built field by field, and announces a new code when the presenter starts another session. If nothing answers within 1 s, a typed-code box appears. Either way the code goes through the same `checkSession` gate as the audience.
+    - Huge join code, "Join at <host>", and a real QR of the join link: `uqr` in the browser, black on white with a 4-module white quiet zone in both themes. A unit test paints the rendered SVG path back to pixels and decodes it with `jsqr` (dev dependency, Apache-2.0); the browser check decodes the on-screen QR too. `uqr` costs 3.8 KB gzipped.
+    - "N connected", six reaction totals, capped rising bubbles (12 at once, removed on a timer, none under reduced motion), top 4 open questions with FLIP re-sort, slide-in, count pop and a NEW tag, live poll bars with the leader highlighted.
+    - Questions / Poll / Auto. Auto alternates every 8 s and pauses while the pointer or focus is on the content. With no live poll it stays on Questions. Any manual pick turns it off.
+    - Its own theme toggle (`backrow.theme.projector`), a fullscreen button, and a cursor and toolbar that hide after 2.5 s still (keyboard focus brings the toolbar back).
+  - "Open projector view" in the console header (`window.open(..., "noopener")`).
+  - Polish:
+    - Every screen is its own lazy chunk; an error boundary per screen, keyed by route.
+    - WCAG 2.1.4 shortcuts switch (decision 14). The browser check also found the help's own switch let shortcuts fire while focused; fixed and tested.
+    - Reaction buttons' accessible name now contains the visible count (2.5.3). The join codes spell themselves out with hidden text instead of `aria-label` on a span. The live console gets a hidden `<h1>`, and the reaction dock and projector toolbar are landmarks.
+    - Meta description, `robots.txt` and an SVG favicon.
+  - Results:
+    - axe 4.14 on 9 route states × 2 themes × phone and desktop: 0 violations of any impact.
+    - Lighthouse 12.8 mobile on `/join/:code`: performance 96–97, accessibility 100, best practices 100, SEO 100 (3 standalone runs). Before the route split it was 81 / 100 / 96 / 82.
+    - Screenshots: [docs/design/screens/](design/screens/).
+  - Departures, for approval:
+    1. "N connected", not "students here" (gap 3: the count includes the presenter and the projector).
+    2. All six reactions (gap 2), as on the other screens.
+    3. Only open questions make the top 4; answered ones leave the screen.
+    4. Auto stays on Questions while there's no live poll, rather than showing an empty poll view.
+    5. The toolbar hides with the idle cursor.
+    6. The projector keeps the (public) session code in its own tab's `sessionStorage` so a reload works without the console.
+    7. Every route is lazy-loaded, not only the projector. That's where the Lighthouse gain came from.
 
 ## Decisions
 
@@ -371,3 +393,5 @@ Settled on 2026-12-04. Future sessions should not ask about these again.
     - A document whose S3 upload failed in this tab is marked interrupted at once.
     - Interrupted documents don't keep the 3 s polling going, so polling stops when only they remain.
     - Gap 16 stays open for the backend fix (letting stuck uploads be deleted or expire).
+13. **Presenter live departures** (approved 2026-12-04, after session 7): no "New chat" button; all six reactions; "Asked by several students" with ask counts; answered questions sink below open ones; a keyboard-shortcuts button in the header.
+14. **Shortcuts can be turned off** (asked for 2026-12-04, WCAG 2.1.4): a "Keyboard shortcuts" switch in the "?" dialog, on by default and saved in localStorage (`backrow.shortcuts`, read and written in try/catch). When it's off, no single-key shortcut fires, "?" included; the header button still opens the dialog.

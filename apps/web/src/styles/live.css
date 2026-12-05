@@ -255,3 +255,15 @@
   font-size: var(--fs-sm);
   font-weight: 700;
 }
+
+/* Shortcuts on/off (WCAG 2.1.4). A real checkbox, drawn as a switch. */
+.lv-switch { position: relative; display: flex; align-items: flex-start; gap: var(--s-3); padding: var(--s-3); border: var(--border) solid var(--line2); border-radius: var(--radius); cursor: pointer; }
+.lv-switch input { position: absolute; opacity: 0; width: 44px; height: 24px; margin: 0; cursor: pointer; }
+.lv-switch-track { flex: none; position: relative; width: 44px; height: 24px; border-radius: 12px; background: var(--line3); transition: background-color var(--dur-fast) ease; }
+.lv-switch-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); transition: transform var(--dur-fast) ease; }
+.lv-switch input:checked + .lv-switch-track { background: var(--live); }
+.lv-switch input:checked + .lv-switch-track .lv-switch-thumb { transform: translateX(20px); }
+.lv-switch input:focus-visible + .lv-switch-track { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lv-switch-text { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.lv-switch-text span { color: var(--t2); font-size: var(--fs-sm); }
+.lv-keys-group.is-off { opacity: 0.55; }
