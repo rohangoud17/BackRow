@@ -3,23 +3,19 @@ import { loadSecrets, saveSecrets, type PresenterSecrets } from "../lib/presente
 import { useBackrow } from "../lib/useBackrow";
 import { useCourseDocs } from "../lib/useCourseDocs";
 import { canVisit, courseLocked, defaultStep, type Step } from "../state/presenterFlow";
-import { Link, ThemeToggle } from "../components/ui";
+import { IconButton, Link, ThemeToggle } from "../components/ui";
 import { Stepper } from "../components/presenter/Stepper";
 import { CourseStep } from "../components/presenter/CourseStep";
 import { SessionStep } from "../components/presenter/SessionStep";
-import { JoinCard } from "../components/presenter/JoinCard";
-// The live console below the join card is still the pre-redesign one; it's
-// redesigned in session 7.
-import { Card, NoticeLine } from "../components/common";
-import { Questions } from "../components/Questions";
-import { Poll } from "../components/Poll";
-import { Reactions } from "../components/Reactions";
-import { Insights } from "../components/Insights";
+import { LiveConsole } from "../components/presenter/live/LiveConsole";
 import "../styles/presenter.css";
+import "../styles/live.css";
+import "../styles/assistant.css";
 
 export function Presenter() {
   const [secrets, setSecrets] = useState<PresenterSecrets>(() => loadSecrets());
   const [step, setStep] = useState<Step>(() => defaultStep(secrets));
+  const [helpOpen, setHelpOpen] = useState(false);
   const update = (next: PresenterSecrets) => {
     setSecrets(next);
     saveSecrets(next);
@@ -30,7 +26,7 @@ export function Presenter() {
 
   const session = secrets.session;
   const docs = useCourseDocs(secrets.course);
-  const { state, dispatch, client } = useBackrow(
+  const backrow = useBackrow(
     session ? { role: "presenter", sessionCode: session.sessionCode, presenterToken: session.presenterToken } : undefined
   );
 
@@ -42,11 +38,14 @@ export function Presenter() {
             Backrow
           </Link>
           <Stepper step={step} secrets={secrets} onStep={go} />
+          {step === "live" && session && (
+            <IconButton icon="keyboard" label="Keyboard shortcuts (?)" onClick={() => setHelpOpen(true)} />
+          )}
           <ThemeToggle />
         </div>
       </header>
 
-      <main className="pr-main">
+      <main className={`pr-main${step === "live" ? " is-live" : ""}`}>
         {step === "course" && (
           <CourseStep
             secrets={secrets}
@@ -69,32 +68,18 @@ export function Presenter() {
         )}
 
         {step === "live" && session && (
-          <div className="pr-live">
-            <div className="pr-live-side">
-              <JoinCard
-                code={session.sessionCode}
-                state={state.sessionState}
-                fatal={state.fatal}
-                joined={state.joined}
-                memberCount={state.memberCount}
-                withCourse={session.withCourse}
-                client={client}
-                onNewSession={() => {
-                  update({ ...secrets, session: undefined });
-                  setStep("session");
-                }}
-              />
-              <Card title="Reactions">
-                <Reactions state={state} dispatch={dispatch} client={client} readOnly />
-              </Card>
-            </div>
-            <div className="pr-live-main legacy">
-              <NoticeLine state={state} area={["presenter", "general"]} onDismiss={() => dispatch({ type: "dismissNotice" })} />
-              <Poll state={state} dispatch={dispatch} client={client} presenter />
-              <Questions state={state} dispatch={dispatch} client={client} presenter />
-              <Insights state={state} dispatch={dispatch} client={client} hasCourse={session.withCourse} />
-            </div>
-          </div>
+          <LiveConsole
+            {...backrow}
+            session={session}
+            courseName={docs.name ?? secrets.course?.name}
+            readyDocs={docs.docs?.filter((d) => d.status === "ready").length}
+            helpOpen={helpOpen}
+            setHelpOpen={setHelpOpen}
+            onNewSession={() => {
+              update({ ...secrets, session: undefined });
+              setStep("session");
+            }}
+          />
         )}
       </main>
     </div>

@@ -20,13 +20,48 @@ interface Props {
   ask: (question: string) => boolean;
   /** "panel": its own scrolling thread with the composer pinned (desktop aside). "tab": flows in the page. */
   variant: "tab" | "panel";
+  /** Whose screen: changes the wording, not the behavior. */
+  who?: "audience" | "presenter";
+  /** One-tap prompts. Defaults to the generic starters; an empty list shows none. */
+  prompts?: { label: string; items: readonly string[] };
+  /** Extra header buttons (the presenter's collapse). Panel variant only. */
+  headerActions?: React.ReactNode;
+  /** The panel header's second line. */
+  subtitle?: string;
+  /** Id for the question field, so a shortcut can focus it. */
+  inputId?: string;
 }
+
+const COPY = {
+  audience: {
+    note: "Answers come only from this course's material. If it isn't there, the assistant says so. Only you see your questions and answers.",
+    emptyText: "The presenter hasn't attached course material, so the assistant can't answer questions here.",
+    threadLabel: "Your questions to the assistant",
+  },
+  presenter: {
+    // Gap 11: the presenter's asks are real asks.
+    note: "Test what students will get. Answers use only your uploaded material, with page citations, and say so when it isn't covered. Your asks count toward the course's daily limit (200) and show up in insights.",
+    emptyText: "This session was created without course material, so there's no assistant. Attach a course before creating the next session.",
+    threadLabel: "Your questions to the assistant",
+  },
+};
 
 /**
  * The course assistant thread. Questions and answers are private to the
  * asker: the server delivers assistant frames to the asking socket only.
  */
-export function AssistantThread({ state, available, ask, variant }: Props) {
+export function AssistantThread({
+  state,
+  available,
+  ask,
+  variant,
+  who = "audience",
+  prompts = { label: "Try asking", items: STARTER_PROMPTS },
+  headerActions,
+  subtitle,
+  inputId,
+}: Props) {
+  const copy = COPY[who];
   const reduced = useReducedMotion();
   const [draft, setDraft] = useState("");
   const [openCite, setOpenCite] = useState<{ key: string; n: number }>();
@@ -77,11 +112,11 @@ export function AssistantThread({ state, available, ask, variant }: Props) {
   if (block === "unavailable") {
     return (
       <div className={`asst asst-${variant}`}>
-        {variant === "panel" && <PanelHeader />}
+        {variant === "panel" && <PanelHeader actions={headerActions} subtitle={subtitle} />}
         <div className="asst-empty">
           <Icon name="file" size={28} />
           <p className="asst-empty-title">No course material for this session</p>
-          <p className="asst-empty-text">The presenter hasn't attached course material, so the assistant can't answer questions here.</p>
+          <p className="asst-empty-text">{copy.emptyText}</p>
         </div>
       </div>
     );
@@ -89,11 +124,9 @@ export function AssistantThread({ state, available, ask, variant }: Props) {
 
   const thread = (
     <>
-      <p className="asst-note">
-        Answers come only from this course's material. If it isn't there, the assistant says so. Only you see your questions and answers.
-      </p>
+      <p className="asst-note">{copy.note}</p>
       {views.length > 0 && (
-        <ol className="asst-thread" aria-label="Your questions to the assistant">
+        <ol className="asst-thread" aria-label={copy.threadLabel}>
           {views.map((v) => (
             <AskItem
               key={v.key}
@@ -108,13 +141,13 @@ export function AssistantThread({ state, available, ask, variant }: Props) {
           ))}
         </ol>
       )}
-      {!block && (
+      {!block && prompts.items.length > 0 && (
         <div className="asst-starters">
           <span className="asst-starters-label" id={`${hintId}-try`}>
-            Try asking
+            {prompts.label}
           </span>
           <div className="asst-starter-list" role="group" aria-labelledby={`${hintId}-try`}>
-            {STARTER_PROMPTS.map((p) => (
+            {prompts.items.map((p) => (
               <button key={p} type="button" className="asst-starter" onClick={() => send(p)}>
                 {p}
               </button>
@@ -128,7 +161,7 @@ export function AssistantThread({ state, available, ask, variant }: Props) {
 
   return (
     <div className={`asst asst-${variant}`}>
-      {variant === "panel" && <PanelHeader />}
+      {variant === "panel" && <PanelHeader actions={headerActions} subtitle={subtitle} />}
       {variant === "panel" ? (
         <div className="asst-scroll" ref={scrollRef}>
           {thread}
@@ -143,13 +176,13 @@ export function AssistantThread({ state, available, ask, variant }: Props) {
       </div>
 
       <form className="asst-composer" onSubmit={submit}>
-        <label htmlFor={`${hintId}-input`} className="vh">
+        <label htmlFor={inputId ?? `${hintId}-input`} className="vh">
           Ask the course assistant
         </label>
         <div className="asst-composer-row">
           <input
             ref={inputRef}
-            id={`${hintId}-input`}
+            id={inputId ?? `${hintId}-input`}
             className="input"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -173,16 +206,17 @@ export function AssistantThread({ state, available, ask, variant }: Props) {
   );
 }
 
-function PanelHeader() {
+function PanelHeader({ actions, subtitle }: { actions?: React.ReactNode; subtitle?: string }) {
   return (
     <header className="asst-head">
       <span className="asst-head-icon" aria-hidden="true">
         <Icon name="sparkle" size={18} />
       </span>
-      <div>
+      <div className="asst-head-text">
         <h2 className="asst-title">Course assistant</h2>
-        <p className="asst-sub">Answers from this course's material</p>
+        <p className="asst-sub">{subtitle ?? "Answers from this course's material"}</p>
       </div>
+      {actions && <div className="asst-head-actions">{actions}</div>}
     </header>
   );
 }

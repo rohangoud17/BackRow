@@ -5,17 +5,13 @@ import { createRoot } from "react-dom/client";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
-// The pre-redesign styles, kept until each screen is ported (sessions 3–7).
-// Before ui.css, so where their class names collide (.card, .pill, .tag) the
-// new primitives win.
-import "./styles.css";
 import "./styles/motion.css";
 import "./styles/ui.css";
 import { useRoute, navigate } from "./lib/router";
 import { configError } from "./lib/config";
 import { ThemeProvider } from "./theme/ThemeProvider";
 import { PROJECTOR_THEME_KEY, THEME_KEY } from "./theme/theme";
-import { ToastProvider } from "./components/ui";
+import { Button, ToastProvider } from "./components/ui";
 import { Home } from "./screens/Home";
 import { Audience } from "./screens/Audience";
 import { Presenter } from "./screens/Presenter";
@@ -69,7 +65,9 @@ function Screen({ route }: { route: ReturnType<typeof useRoute> }) {
       return (
         <main className="center">
           <h1>Page not found</h1>
-          <button onClick={() => navigate("/")}>Back home</button>
+          <Button variant="outline" onClick={() => navigate("/")}>
+            Back home
+          </Button>
         </main>
       );
   }

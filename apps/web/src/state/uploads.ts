@@ -82,6 +82,32 @@ export const nextQueued = (s: UploadState): Upload | undefined =>
 
 export const uploadPct = (u: Upload): number => (u.size ? Math.min(100, Math.round((u.loaded / u.size) * 100)) : 0);
 
+/**
+ * A document left "uploading" this long is treated as interrupted (gap 16):
+ * the browser's POST to S3 never finished, and the server neither moves it on
+ * nor lets it be deleted.
+ */
+export const STUCK_UPLOAD_MS = 2 * 60_000;
+
+const IN_FLIGHT = new Set<DocumentSummary["status"]>(["uploading", "processing", "deleting"]);
+
+/**
+ * Interrupted: the S3 upload failed in this tab (`interrupted` holds its id),
+ * or the document has sat in "uploading" past `STUCK_UPLOAD_MS`.
+ */
+export function isInterrupted(d: DocumentSummary, now: number, interrupted: ReadonlySet<string>): boolean {
+  if (d.status !== "uploading") return false;
+  return interrupted.has(d.docId) || now - d.uploadedAt > STUCK_UPLOAD_MS;
+}
+
+/**
+ * Keep re-listing while some document can still change on its own. An
+ * interrupted upload never will, so it doesn't keep the polling going.
+ */
+export function needsPolling(docs: readonly DocumentSummary[], now: number, interrupted: ReadonlySet<string>): boolean {
+  return docs.some((d) => IN_FLIGHT.has(d.status) && !isInterrupted(d, now, interrupted));
+}
+
 export interface DocView {
   label: string;
   tone: "green" | "orange" | "neutral";
@@ -89,10 +115,18 @@ export interface DocView {
   busy: boolean;
   reason?: string;
   canDelete: boolean;
+  /** Dimmed: an interrupted upload (gap 16). */
+  muted?: boolean;
 }
 
+export const INTERRUPTED_TEXT = "Upload interrupted. Re-upload the file.";
+
 /** One document row: "Ready · 18 pages", "Processing…", "Failed" plus why. */
-export function docView(d: DocumentSummary): DocView {
+export function docView(d: DocumentSummary, now = 0, interrupted: ReadonlySet<string> = new Set()): DocView {
+  if (isInterrupted(d, now, interrupted)) {
+    // The server refuses to delete it (DOCUMENT_BUSY), so there's no delete button.
+    return { label: "Interrupted", tone: "neutral", busy: false, reason: INTERRUPTED_TEXT, canDelete: false, muted: true };
+  }
   if (d.status === "ready") {
     const pages = d.pages !== undefined ? ` · ${d.pages} ${d.pages === 1 ? "page" : "pages"}` : "";
     return { label: `Ready${pages}`, tone: "green", busy: false, canDelete: true };

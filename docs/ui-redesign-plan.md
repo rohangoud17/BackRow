@@ -1,6 +1,6 @@
 # UI redesign plan (apps/web)
 
-Status: **approved; sessions 1–6 done.** See [Decisions](#decisions) and the [Session checklist](#session-checklist).
+Status: **approved; sessions 1–7 done.** See [Decisions](#decisions) and the [Session checklist](#session-checklist).
 
 ## Scope and rules
 
@@ -159,7 +159,7 @@ Features the designs show that the current backend can't support. Each degrades 
     - *Degrade:* the panel note says so.
 12. **Live insights.** Insights are pull-only (`getAssistantInsights`).
     - *Degrade:* refresh every 30 s while the Live step is visible (Page Visibility API), plus a manual refresh.
-    - I'll check the cost of that rate in session 7.
+    - *Cost (checked in session 7):* each refresh is one DynamoDB query over the session's asks (capped at `MAX_INSIGHT_ASKS`), plus small reads for topic labels, and no AI. At one every 30 s that's about 120 an hour per open console, and nothing while the tab is hidden.
 13. **"Paused. Students see Session ended."** This follows from gap 10: once ended, students see "Session ended", and that is final.
 14. **Taking back an upvote.** The design's upvote toggles, but the server has no way to remove an upvote, and a repeat is `ALREADY_UPVOTED`. Found in session 4.
     - *Degrade:* once you upvote, the button stays pressed. It is still focusable, but pressing it again does nothing.
@@ -172,6 +172,11 @@ Features the designs show that the current backend can't support. Each degrades 
     - *Degrade:* the upload row shows the failure, and the document row stays "Uploading…" with no delete button.
     - While it exists, the console keeps re-listing documents every 3 s on the Course step. That's one cheap GET each time, with no AI involved.
     - The fix would be an expiry on `uploading` records, or letting them be deleted. That's a backend change, for later.
+    - *Mitigated in session 7 (decision 12):* such a document shows as "Upload interrupted. Re-upload the file." in a muted row once it has been uploading for over 2 minutes, or at once if its S3 upload failed in this tab. It no longer keeps the polling going.
+17. **Live results and reactions are leading-edge throttled.** A vote, or a reaction tap, broadcasts only if it wins its window's claim (500 ms for poll results, 1 s for reactions). Others in the same window are written but not broadcast. So the last votes or taps of a burst don't show until the next one arrives, or until the poll closes (the final tally is always sent). Found in session 7, when two votes cast within half a second showed as one.
+    - *Degrade:* none possible on the client without a way to ask for the current tally. Live bars and reaction counts can lag a burst; the closed poll's numbers are exact.
+    - Also fixed on the client: results frames can arrive out of order with no timestamp. Votes only ever add, so the room reducer keeps the per-option maximum, and a stale "open" frame can't reopen a closed poll.
+    - A trailing broadcast (one more send at the end of a busy window) would fix it. That's a backend change, for later.
 
 Not gaps, only mappings:
 - The design's "Access code" field is the creator key, used when creating a course. Attaching an existing course asks for its "Course ID" and "Course token" by those names (session 6).
@@ -297,10 +302,39 @@ Each session ends with lint, typecheck, test and `build:web` green, a `git commi
     - Create session, big code, copy link (clipboard read back), Start, course locked, End (Cancel keeps it live, confirm ends it), reload, and start a new session.
     - Secrets are in sessionStorage only, never in the URL, localStorage or cookies. No horizontal overflow at 390px.
   - *Bundle:* JS 107.2 KB gzipped (103.5 KB after session 5); CSS 9.0 KB gzipped (7.8 KB). The audience screen's own code is unchanged at 11.9 KB gzipped. The presenter screen's own code is 13.7 KB gzipped, with React and `@backrow/*` external.
-- [ ] **7. Presenter live console.**
+- [x] **7. Presenter live console.**
   - Join card restyle only (built in session 6), reaction rates over 5 min, moderation list (answer/restore, hide/restore, NEW tag, dimmed hidden questions).
   - Poll control (draft composer → launch → close → new), insights card with auto-refresh, confused alert, collapsible assistant panel, toasts.
   - `reactionWindow.ts` with tests.
+  - *Built first:* the gap 16 mitigation (decision 12): `isInterrupted` and `needsPolling` in `uploads.ts`, the muted "Upload interrupted. Re-upload the file." row, and immediate marking when this tab's S3 POST fails.
+  - *Built:*
+    - **Layout.** Three columns that wrap: join card and reactions; questions; poll and insights. The course assistant is a sticky right-side panel. Below 1100px everything stacks.
+    - **Reactions, last 5 min.** One bar per reaction (icon, label, color), sized against the busiest, with a count that pops when it rises. The server sends only running totals, so `reactionWindow.ts` samples them and subtracts. The totals the console first sees (the join snapshot, or zeros if none comes within 1.5 s) are the baseline, so taps from before the console opened never count.
+    - **Confusion alert.** `confusion.ts`: it fires at 5 "Confused" taps within 60 s (`CONFUSED_ALERT_TAPS`, `CONFUSED_WINDOW_MS`) and stays quiet for 5 minutes after firing (`CONFUSED_REARM_MS`), dismissed or not. The copy says taps, not students (gap 4). "Most asked about" appears only when insights have a shared topic.
+    - **Questions.** Ordered open → answered → hidden, by votes within each. A question that arrives while the console is open slides in with a NEW tag for a minute. Snapshots (opening, reconnecting) never count as new. Counts tick when they change. "Mark answered" toggles to a pressed "Answered" and back (restore). Hide/Restore, with hidden questions dimmed and struck through.
+    - **Poll.** A composer (question, 2–6 options, a duplicate check), then DRAFT → Launch, OPEN with live bars (the leader in the primary color) → Close, CLOSED → New poll.
+    - **Insights.** Asked, answered and not-in-material tiles, plus in-progress and failed counts when there are any, and the shared topics. It refreshes on join, then every 30 s while the tab is visible (gap 12), with a manual Refresh.
+    - **Course assistant panel.** The session 5 `AssistantThread`, now with a presenter wording (`who="presenter"`, including gap 11's note about the daily limit), the course name and ready-document count, and insight topics as prompts only when they exist (gap 9). It collapses to a vertical "Course assistant" tab, and that choice is kept in sessionStorage.
+    - **Toasts** only for transitions the server confirmed: a moderation toast waits for the question to come back in its new state, and session and poll toasts fire on the state frames. A reload's snapshot never toasts.
+    - **Keyboard shortcuts** (`shortcuts.ts`): S start, E end (asks first), C copy link, P launch or close the poll, J/K move through questions, M answer or undo, H hide or restore, A toggle the assistant, / ask, R refresh insights, ? help. Shortcuts are off while typing, inside a dialog, and with Ctrl, Alt or ⌘. The "?" dialog and a header button list them.
+    - The legacy `Questions`, `Poll`, `Reactions`, `Insights` and `common` components are removed, and **`styles.css` is deleted**. `.center` moved to `ui.css`.
+    - Tests: `reactionWindow`, `confusion`, `moderation`, `shortcuts`, the gap 16 additions to `uploads`, and two new room tests (47 new in all; 336 web tests).
+  - *Departures from the mockup:*
+    - No "New chat" button in the assistant header: the thread is the room's ask list, and clearing it would need a new room action for a cosmetic gain.
+    - Reactions show all six backend reactions (decision 2), not the mockup's five.
+    - Topics read "Asked by several students" with an ask count, not "Confusing right now" with a student count (gap 4: counts are asks).
+    - Answered questions sink below open ones. In the mockup they stay in vote order.
+    - A keyboard button in the header opens the shortcuts help. The mockup has no shortcuts.
+  - *Fixed:*
+    - **Poll results frames out of order** made a bar shrink (gap 17). They are now monotonic.
+    - **The reaction window took its baseline on join**, before the snapshot arrived, so a reload counted every earlier tap as new and re-fired the alert. The first sample is now a real totals frame or the settle timer.
+  - *Found:* gap 17 (leading-edge throttled results and reactions).
+  - *Verified on dev (headless Edge):*
+    - **Live console, 51 checks:** opening on Live; insights auto-load; presenter assistant wording and subtitle; no prompt row without topics; "?" help, with shortcuts off in the dialog and while typing; S starts (toast after the server confirms); two student sockets ask, so NEW tags show; an upvote reorders and ticks; Mark answered reaches students, toggles back; Hide dims and sorts last; Restore; J/M/H by keyboard; draft → P launches → live 50/50 bars → Close → final tally → New poll/Cancel; 6 Confused taps fire the alert, dismissing holds it through 6 more; / focuses the assistant; R refreshes insights; collapse is kept across reload; A reopens; a reload doesn't mark questions NEW or re-alert; no overflow at 1024px or 390px; E asks, then ends.
+    - **Gap 16, 6 checks:** the documents API was mocked over CDP, so no stuck document was created on dev. A 3-minute-old upload is muted with the re-upload text and no delete button, and causes no polling. An upload whose S3 POST fails is interrupted at once.
+    - **Re-runs:** the session 6 setup check (39, in both themes) and the session 4 audience check (41). Both scripts now space their votes across a results window (gap 17).
+    - **AI use:** one ask, "What is memoization?", in the first run: an exact-cache hit ("Served from a saved answer"), which is one DynamoDB read and no Bedrock call. Every later run skipped it. Nothing else touched the assistant.
+  - *Bundle:* JS 111.8 KB gzipped (107.2 KB after session 6); CSS 8.7 KB gzipped, down from 9.0 KB with `styles.css` gone. The audience screen's own code is 12.3 KB gzipped (11.9 KB; the thread gained the presenter wording and options). The presenter screen's own code is 21.6 KB gzipped (13.7 KB), with React and `@backrow/*` external. `live.css` is 2.3 KB gzipped.
 - [ ] **8. Projector and polish.**
   - Projector: handshake and fallback, QR (record `uqr`'s gzipped bundle cost here, budget ≤ 8 KB), top questions, poll bars, Questions/Poll/Auto, its own theme, large floats.
   - Then an accessibility pass in both themes (axe in headless Edge, keyboard-only walkthrough, reduced motion).
@@ -331,3 +365,9 @@ Settled on 2026-12-04. Future sessions should not ask about these again.
 8. **Audience suggested prompts** (approved 2026-12-04, after session 5): keep the three generic starters in a row labelled "Try asking" (gap 9).
 9. **Empty question list** (accepted 2026-12-04): gap 15's settle timer and snapshot baselines, including the reconnect trade-off.
 10. **Presenter scope moved into session 6** (asked for 2026-12-04): session create with the big join code, copy link, and Start/End (End asks for confirmation, since it's final). These were planned for session 7's join card.
+11. **Presenter setup departures** (approved 2026-12-04, after session 6): "Create session" rather than "Create session and go live"; no "Open projector view" link until session 8; the drop zone also takes .txt and .md; "Continue without course material" when no course is attached.
+12. **Gap 16, frontend mitigation** (asked for 2026-12-04, built at the start of session 7):
+    - A document that has been "uploading" for more than 2 minutes shows as "Upload interrupted. Re-upload the file." in a muted style.
+    - A document whose S3 upload failed in this tab is marked interrupted at once.
+    - Interrupted documents don't keep the 3 s polling going, so polling stops when only they remain.
+    - Gap 16 stays open for the backend fix (letting stuck uploads be deleted or expire).

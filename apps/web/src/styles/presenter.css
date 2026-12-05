@@ -1,11 +1,7 @@
 /*
  * Presenter console, setup steps (docs/design/Presenter.dc.html): header with
  * the step nav, the Course material and Session cards, and the live join
- * card. The live panels below the join card are still the pre-redesign ones
- * until session 7.
- *
- * Custom buttons set their own border, padding, background and wrapping: the
- * pre-redesign stylesheet still has global button, h1 and p rules.
+ * card. The rest of the Live step is in live.css.
  */
 
 .pr { min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); }
@@ -197,6 +193,9 @@
 }
 .pr-doc-icon { flex: none; color: var(--t3); }
 .pr-doc.is-failed { border-left: 3px solid var(--warn); }
+/* An interrupted upload (gap 16): still listed, clearly not in play. */
+.pr-doc.is-muted { border-style: dashed; background: transparent; }
+.pr-doc.is-muted .pr-doc-name { color: var(--t3); }
 .pr-doc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .pr-doc-name { font-weight: 500; overflow-wrap: anywhere; }
 .pr-doc-meta { font-size: var(--fs-xs); color: var(--t3); font-variant-numeric: tabular-nums; }
@@ -220,10 +219,6 @@
 .pr-progress progress::-moz-progress-bar { background: var(--primary); }
 
 /* --- live ------------------------------------------------------------------- */
-
-.pr-live { display: flex; flex-wrap: wrap; gap: var(--s-5); align-items: flex-start; }
-.pr-live-side { flex: 1 1 340px; min-width: 0; max-width: 480px; display: flex; flex-direction: column; gap: var(--s-5); }
-.pr-live-main { flex: 999 1 480px; min-width: 0; }
 
 .pr-join {
   display: flex;
