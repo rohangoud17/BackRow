@@ -1,0 +1,78 @@
+/* Dev-only style guide. Imported by screens/Styleguide.tsx, so it is code-split with it. */
+
+.sg { max-width: 1680px; margin: 0 auto; padding: var(--s-6); display: flex; flex-direction: column; gap: var(--s-6); }
+.sg-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4); justify-content: space-between; }
+.sg-head h1 { font-size: var(--fs-3xl); text-transform: uppercase; letter-spacing: 0.04em; }
+.sg-note { color: var(--t2); }
+.sg-themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 640px), 1fr)); gap: var(--s-6); }
+.sg-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-6);
+  background: var(--bg);
+  color: var(--ink);
+  border: var(--border) solid var(--line2);
+  border-radius: var(--radius);
+}
+.sg-h { font-size: var(--fs-2xl); text-transform: uppercase; letter-spacing: 0.04em; }
+.sg-sub {
+  margin-top: var(--s-3);
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--t2);
+}
+.sg-row { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.sg-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--s-2); }
+.sg-swatch { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-xs); color: var(--t2); }
+.sg-swatch span { width: 28px; height: 28px; flex: none; border: var(--border) solid var(--line2); border-radius: var(--radius); }
+.sg-display { font-family: var(--font-display); font-weight: 700; font-size: 56px; line-height: 0.9; }
+.sg-code { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-code); letter-spacing: 0.08em; }
+.sg-label { font-size: var(--fs-sm); font-weight: 600; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--t2); }
+.sg-muted { font-size: var(--fs-sm); color: var(--t3); }
+.sg-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--s-3); }
+.sg-reaction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--tap);
+  padding: 0 var(--s-3);
+  background: var(--nsoft2);
+  border-radius: var(--radius);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.sg-reaction span { color: var(--t4); }
+.sg-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: var(--s-2); }
+.sg-icons span { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-xs); color: var(--t2); }
+.sg-bars { display: flex; flex-direction: column; gap: var(--s-2); }
+.sg-lock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 60px;
+  background: var(--primary);
+  color: var(--onprimary);
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 700;
+  animation: lock var(--dur-med) ease both;
+}
+.sg-sweep {
+  position: relative;
+  overflow: hidden;
+  width: 160px;
+  height: 36px;
+  border: var(--border) solid var(--line2);
+}
+.sg-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(127, 127, 127, 0.25), transparent);
+  animation: sweep 1.6s ease-in-out infinite;
+}

@@ -1,0 +1,142 @@
+/*
+ * Design tokens. Color values are the design references' exact variables
+ * (docs/design/*.dc.html), so a screen ported from a mockup keeps its
+ * var(--…) names. The theme class lives on <html> (ThemeProvider), and any
+ * element can carry the other class to preview it (the style guide does).
+ *
+ * src/theme/contrast.test.ts parses this file and checks every text and
+ * non-text pair the screens use against WCAG 2.2 AA, in both themes. Change a
+ * value here and that test tells you if it broke contrast.
+ */
+
+:root {
+  /* type */
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", "Arial Narrow", system-ui, sans-serif;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 20px;
+  --fs-2xl: 28px;
+  --fs-3xl: 40px;
+  --fs-code: 56px;
+  --track-caps: 0.09em;
+  --track-label: 0.24em;
+
+  /* space */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 28px;
+  --s-8: 32px;
+
+  /* shape */
+  --radius: 2px;
+  --border: 1px;
+  --border-strong: 1.5px;
+  --tap: 44px;
+
+  /* motion (all of it is switched off under prefers-reduced-motion: base.css) */
+  --dur-press: 0.12s;
+  --dur-fast: 0.2s;
+  --dur-med: 0.35s;
+  --dur-slow: 0.7s;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* layers */
+  --z-floats: 10;
+  --z-toast: 50;
+}
+
+.br-light {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #000000;
+  --strong: #000000;
+  --onstrong: #ffffff;
+  --line: rgba(0, 0, 0, 0.12);
+  --line2: rgba(0, 0, 0, 0.24);
+  --line3: rgba(0, 0, 0, 0.42);
+  --t2: rgba(0, 0, 0, 0.74);
+  --t3: rgba(0, 0, 0, 0.62);
+  --t4: #1a1a1a;
+  --asoft: rgba(0, 102, 204, 0.08);
+  --atext: #0057b8;
+  --atext2: #00408a;
+  --gsoft: rgba(0, 140, 70, 0.1);
+  --gtext: #0b6b38;
+  --osoft: rgba(230, 140, 0, 0.13);
+  --otext: #8a4a00;
+  --otext2: #5c3200;
+  --osoft2: rgba(230, 140, 0, 0.06);
+  --oline: rgba(230, 140, 0, 0.45);
+  --nsoft: #f2f2f2;
+  --nsoft2: #f2f2f2;
+  --dis: #e6e6e6;
+  --pfill: rgba(0, 0, 0, 0.08);
+  --primary: #000000;
+  --onprimary: #ffffff;
+  --live: #0b8a47;
+  --warn: #b86e00;
+  --danger: #b42318;
+  --ondanger: #ffffff;
+  --focus: #0057b8;
+  --stars: rgba(0, 0, 0, 0.18);
+
+  /* reactions: one semantic color each (src/theme/reactions.ts) */
+  --react-got: #0b8a47;
+  --react-love: #c2255c;
+  --react-funny: #0e7c86;
+  --react-interesting: #5b4bc4;
+  --react-nice: #0057b8;
+  --react-confused: #b86e00;
+}
+
+.br-dark {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #0b0b0c;
+  --ink: #ffffff;
+  --strong: #141416;
+  --onstrong: #ffffff;
+  --line: rgba(255, 255, 255, 0.12);
+  --line2: rgba(255, 255, 255, 0.24);
+  --line3: rgba(255, 255, 255, 0.38);
+  --t2: rgba(255, 255, 255, 0.76);
+  --t3: rgba(255, 255, 255, 0.62);
+  --t4: #e6e6e6;
+  --asoft: rgba(77, 163, 255, 0.12);
+  --atext: #7dbbff;
+  --atext2: #a8d1ff;
+  --gsoft: rgba(43, 214, 123, 0.13);
+  --gtext: #5be39a;
+  --osoft: rgba(255, 176, 32, 0.13);
+  --otext: #ffc24d;
+  --otext2: #ffd27a;
+  --osoft2: rgba(255, 176, 32, 0.07);
+  --oline: rgba(255, 176, 32, 0.45);
+  --nsoft: #1a1a1c;
+  --nsoft2: #1a1a1c;
+  --dis: #1f1f22;
+  --pfill: rgba(255, 255, 255, 0.14);
+  --primary: #ffffff;
+  --onprimary: #000000;
+  --live: #2bd67b;
+  --warn: #ffb020;
+  --danger: #b42318;
+  --ondanger: #ffffff;
+  --focus: #4da3ff;
+  --stars: rgba(255, 255, 255, 0.55);
+
+  --react-got: #2bd67b;
+  --react-love: #ff6b9a;
+  --react-funny: #3dd6d0;
+  --react-interesting: #a99bff;
+  --react-nice: #7dbbff;
+  --react-confused: #ffb020;
+}

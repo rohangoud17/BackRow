@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Backrow projector view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+h1{text-transform:uppercase;letter-spacing:.06em!important}
+button{text-transform:uppercase;letter-spacing:.09em;cursor:pointer;transition:transform .12s ease,border-color .2s ease}
+button:active{transform:scale(.95)}
+button:focus-visible{outline:2px solid #4DA3FF;outline-offset:2px}
+@keyframes rise{0%{transform:translateY(0) scale(.5);opacity:0}10%{opacity:1;transform:translateY(-30px) scale(1.2)}100%{transform:translateY(-640px) scale(1);opacity:0}}
+@keyframes slideIn{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(30,158,85,.6)}70%{box-shadow:0 0 0 12px rgba(30,158,85,0)}100%{box-shadow:0 0 0 0 rgba(30,158,85,0)}}
+@keyframes grow{from{width:0}}
+</style>
+</helmet>
+<div style="position: relative; overflow: hidden; width: 1440px; height: 810px; box-sizing: border-box; background: {{ bg }}; color: {{ ink }}; font-family: Barlow, system-ui, sans-serif; display: flex; gap: 48px; padding: 56px 64px; transition: background-color .4s ease, color .4s ease">
+  <section style="flex: none; width: 440px; display: flex; flex-direction: column; gap: 24px">
+    <span style="font-size: 18px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: {{ muted }}">Join at <b style="color: {{ ink }}">backrow-b1s.pages.dev</b></span>
+    <span style="font-family: 'Barlow Condensed', Barlow, sans-serif; font-size: 124px; line-height: .9; font-weight: 700; letter-spacing: 0.04em">F4JQJM</span>
+    <div style="display: flex; gap: 20px; align-items: center">
+      <div role="img" aria-label="QR code that opens the join link" style="flex: none; width: 210px; height: 210px; box-sizing: border-box; padding: 14px; background: #FFFFFF; border-radius: 2px; display: grid; grid-template-columns: repeat(21, minmax(0, 1fr))">
+        <sc-for list="{{ cells }}" as="c" hint-placeholder-count="441"><span style="background: {{ c }}"></span></sc-for>
+      </div>
+      <span style="font-size: 20px; line-height: 1.4; color: {{ muted }}">Scan with your phone camera. No app or account needed.</span>
+    </div>
+    <div style="margin-top: auto; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 600">
+        <span style="width: 14px; height: 14px; border-radius: 50%; background: #2BD67B; animation: pulse 1.6s infinite"></span><span style="animation: {{ hereAnim }}">{{ here }}</span> students here
+      </div>
+      <div style="display: flex; gap: 10px">
+        <sc-for list="{{ reacts }}" as="r" hint-placeholder-count="5">
+          <div title="{{ r.name }}" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0; border-radius: 2px; background: {{ card }}; color: {{ r.c }}">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ r.icon }}"></path></svg>
+            <span style="font-size: 18px; font-weight: 700; color: {{ ink }}">{{ r.n }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <section style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px">
+      <h1 style="margin: 0; font-family: 'Barlow Condensed', Barlow, sans-serif; font-size: 40px; letter-spacing: -0.02em">{{ heading }}</h1>
+      <div style="display: flex; gap: 8px">
+        <button onClick="{{ showQa }}" aria-pressed="{{ isQa }}" style="height: 44px; padding: 0 16px; border-radius: 2px; border: 2px solid {{ qaBorder }}; background: transparent; color: {{ ink }}; font: inherit; font-weight: 600; font-size: 15px">Questions</button>
+        <button onClick="{{ showPoll }}" aria-pressed="{{ isPoll }}" style="height: 44px; padding: 0 16px; border-radius: 2px; border: 2px solid {{ pollBorder }}; background: transparent; color: {{ ink }}; font: inherit; font-weight: 600; font-size: 15px">Poll</button>
+        <button onClick="{{ toggleAuto }}" aria-pressed="{{ auto }}" style="height: 44px; padding: 0 14px; border-radius: 2px; border: 2px solid {{ autoBorder }}; background: transparent; color: {{ ink }}; font: inherit; font-weight: 600; font-size: 15px">Auto</button>
+        <button onClick="{{ toggleTheme }}" aria-label="Switch light or dark" style="width: 44px; height: 44px; border-radius: 2px; border: 2px solid {{ line }}; background: transparent; color: {{ ink }}; display: flex; align-items: center; justify-content: center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"></path></svg>
+        </button>
+      </div>
+    </div>
+
+    <sc-if value="{{ isQa }}" hint-placeholder-val="{{ true }}">
+      <sc-for list="{{ qs }}" as="q" hint-placeholder-count="4">
+        <div style="display: flex; gap: 24px; align-items: center; padding: 20px 26px; border-radius: 2px; background: {{ card }}; border: 2px solid {{ q.border }}; animation: {{ q.anim }}">
+          <div style="flex: none; width: 72px; display: flex; flex-direction: column; align-items: center">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg>
+            <span style="font-family: 'Barlow Condensed', Barlow, sans-serif; font-size: 36px; font-weight: 700; color: {{ accent }}; animation: {{ q.pop }}">{{ q.v }}</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+            <span style="font-size: 27px; line-height: 1.3; font-weight: 500">{{ q.text }}</span>
+            <sc-if value="{{ q.isNew }}" hint-placeholder-val="{{ false }}"><span style="align-self: flex-start; font-size: 14px; font-weight: 700; color: #8A4A12; background: #FCE9D8; padding: 3px 10px; border-radius: 2px">NEW</span></sc-if>
+          </div>
+        </div>
+      </sc-for>
+    </sc-if>
+
+    <sc-if value="{{ isPoll }}" hint-placeholder-val="{{ false }}">
+      <span style="font-size: 30px; font-weight: 600; line-height: 1.3">What's the time complexity of 0/1 knapsack with a DP table?</span>
+      <sc-for list="{{ opts }}" as="o" hint-placeholder-count="4">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between; font-size: 26px"><span style="font-weight: 600">{{ o.label }}</span><span style="font-weight: 700">{{ o.pct }}</span></div>
+          <div style="height: 28px; border-radius: 2px; background: {{ card }}; overflow: hidden"><div style="height: 100%; width: {{ o.pct }}; background: {{ o.c }}; border-radius: 2px; transition: width .8s cubic-bezier(.2,.8,.2,1); animation: grow 1s ease"></div></div>
+        </div>
+      </sc-for>
+      <span role="status" style="font-size: 20px; color: {{ muted }}">{{ total }} votes · poll open · updating live</span>
+    </sc-if>
+  </section>
+
+  <div aria-hidden="true" style="position: absolute; right: 40px; bottom: 0; width: 220px; height: 0; pointer-events: none">
+    <sc-for list="{{ floats }}" as="f" hint-placeholder-count="0">
+      <span style="position: absolute; left: {{ f.x }}; bottom: 0; width: 52px; height: 52px; border-radius: 50%; background: {{ f.bg }}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; animation: rise 3s ease-out forwards; box-shadow: 0 6px 16px rgba(0,0,0,.2)">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{ f.icon }}"></path></svg>
+      </span>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"accent":{"editor":"color","default":"#4DA3FF","options":["#4DA3FF","#FFFFFF","#2BD67B","#FFB020"]},"$preview":{"width":1440,"height":810}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      mode: 'qa', dark: null, auto: false, here: 64, hereBump: 0,
+      qs: [
+        { id: 1, text: 'Why do we need the extra row and column of zeros in the table?', v: 14 },
+        { id: 2, text: 'Can knapsack be solved greedily if items are divisible?', v: 9 },
+        { id: 3, text: 'How do we reconstruct which items were chosen?', v: 6 },
+        { id: 4, text: 'Is this on the midterm?', v: 3 }
+      ],
+      pool: ['Why is O(nW) called pseudo-polynomial?', 'Could we use a 1D array instead of 2D?'],
+      fresh: null, bumped: null,
+      poll: [8, 32, 19, 6], react: [12, 4, 7, 2, 9], floats: []
+    };
+  }
+  componentDidMount() {
+    this.sim = setInterval(() => {
+      const s = this.state, r = Math.random();
+      if (r < 0.35) {
+        const qs = s.qs.slice(); const i = Math.random() < 0.5 ? 2 : Math.floor(Math.random() * qs.length);
+        qs[i] = { ...qs[i], v: qs[i].v + 1 }; this.setState({ qs, bumped: qs[i].id });
+      } else if (r < 0.45 && s.pool.length) {
+        const id = Date.now(); this.setState({ qs: [...s.qs, { id, text: s.pool[0], v: 2 }], pool: s.pool.slice(1), fresh: id });
+      } else if (r < 0.75) {
+        const poll = s.poll.slice(); poll[Math.random() < 0.6 ? 1 : Math.floor(Math.random() * 4)] += 1; this.setState({ poll });
+      } else {
+        const i = Math.floor(Math.random() * 5); const react = s.react.slice(); react[i] += 1;
+        const id = Math.random();
+        this.setState({ react, floats: [...s.floats.slice(-10), { id, i, x: Math.round(Math.random() * 160) + 'px' }], here: s.here + (Math.random() < 0.4 ? 1 : 0), hereBump: s.hereBump + 1 });
+        setTimeout(() => this.setState({ floats: this.state.floats.filter((f) => f.id !== id) }), 3100);
+      }
+    }, 1500);
+    this.rot = setInterval(() => { if (this.state.auto) this.setState({ mode: this.state.mode === 'qa' ? 'poll' : 'qa' }); }, 8000);
+  }
+  componentWillUnmount() { clearInterval(this.sim); clearInterval(this.rot); }
+  renderVals() {
+    const s = this.state;
+    const dark = s.dark === null ? !!this.props.dark : s.dark;
+    const accent = this.props.accent ?? '#4DA3FF';
+    const N = 21, cells = []; let seed = 7;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    const finder = (r, c) => {
+      for (const [r0, c0] of [[0, 0], [0, 14], [14, 0]]) {
+        const y = r - r0, x = c - c0;
+        if (y >= 0 && y < 7 && x >= 0 && x < 7) return (y === 0 || y === 6 || x === 0 || x === 6 || (y >= 2 && y <= 4 && x >= 2 && x <= 4)) ? 1 : 0;
+        if (y >= -1 && y <= 7 && x >= -1 && x <= 7) return 0;
+      }
+      return null;
+    };
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const f = finder(r, c); cells.push((f === null ? rnd() > 0.52 : f === 1) ? '#16181D' : '#FFFFFF'); }
+    const line = dark ? 'rgba(255,255,255,.24)' : 'rgba(0,0,0,.24)';
+    const R = [
+      ['Got it', 'M20 6L9 17l-5-5', '#2BD67B'],
+      ['Love it', 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z', '#D6336C'],
+      ['Confused', 'M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01', '#FFB020'],
+      ['Too fast', 'M13 2L3 14h9l-1 8 10-12h-9z', '#C2410C'],
+      ['Interesting', 'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z', '#6B5BD6']
+    ];
+    const total = s.poll.reduce((a, b) => a + b, 0);
+    const top = Math.max(...s.poll);
+    const sorted = s.qs.slice().sort((a, b) => b.v - a.v).slice(0, 4);
+    return {
+      cells, ink: dark ? '#FFFFFF' : '#000000', bg: dark ? '#000000' : '#FFFFFF', card: dark ? '#0F0F11' : '#F2F2F2', line, muted: dark ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.7)', accent,
+      here: s.here, hereAnim: s.hereBump % 2 ? 'pop .4s ease' : 'none',
+      isQa: s.mode === 'qa', isPoll: s.mode === 'poll', auto: s.auto,
+      heading: s.mode === 'qa' ? 'Top questions' : 'Live poll',
+      qaBorder: s.mode === 'qa' ? accent : line, pollBorder: s.mode === 'poll' ? accent : line, autoBorder: s.auto ? accent : line,
+      showQa: () => this.setState({ mode: 'qa', auto: false }), showPoll: () => this.setState({ mode: 'poll', auto: false }),
+      toggleAuto: () => this.setState({ auto: !s.auto }), toggleTheme: () => this.setState({ dark: !dark }),
+      qs: sorted.map((q, i) => ({ text: q.text, v: q.v, isNew: q.id === s.fresh, border: i === 0 ? accent : 'transparent',
+        anim: q.id === s.fresh ? 'slideIn .6s ease' : 'none', pop: q.id === s.bumped ? 'pop .4s ease' : 'none' })),
+      total,
+      opts: ['O(n)', 'O(nW)', 'O(2ⁿ)', 'O(n log n)'].map((label, i) => ({ label, pct: Math.round((s.poll[i] / total) * 100) + '%', c: s.poll[i] === top ? accent : (dark ? 'rgba(255,255,255,.32)' : 'rgba(0,0,0,.28)') })),
+      reacts: R.map(([name, icon, c], i) => ({ name, icon, c, n: s.react[i] })),
+      floats: s.floats.map((f) => ({ x: f.x, icon: R[f.i][1], bg: R[f.i][2] }))
+    };
+  }
+}
+</script>
+</body>
+</html>

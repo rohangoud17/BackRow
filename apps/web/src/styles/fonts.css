@@ -1,0 +1,12 @@
+/*
+ * Self-hosted Barlow and Barlow Condensed (SIL Open Font License 1.1, via
+ * @fontsource). Latin subset only, and only the weights the screens use.
+ * Each file declares font-display: swap, so text renders in the fallback
+ * stack immediately and swaps when the font arrives. No request leaves the
+ * site for fonts.
+ */
+@import "@fontsource/barlow/latin-400.css";
+@import "@fontsource/barlow/latin-600.css";
+@import "@fontsource/barlow/latin-700.css";
+@import "@fontsource/barlow-condensed/latin-600.css";
+@import "@fontsource/barlow-condensed/latin-700.css";
