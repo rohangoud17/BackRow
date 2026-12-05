@@ -1,5 +1,15 @@
 /* Primitives (components/ui). Values follow the design references. */
 
+/*
+ * Focus ring. base.css sets it with :where() (no specificity); this repeats
+ * it at element+pseudo specificity so the pre-redesign button:focus-visible
+ * rule in styles.css can't recolor it. Drop with styles.css after session 7.
+ */
+:is(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 /* --- buttons ------------------------------------------------------------ */
 
 .btn {
@@ -73,6 +83,9 @@
   font-weight: 600;
   line-height: 1.4;
   white-space: nowrap;
+  /* Reset what the pre-redesign .tag sets (styles.css). */
+  margin: 0;
+  text-transform: none;
 }
 .tag-caps { text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
 .tag-accent { background: var(--asoft); color: var(--atext2); }
@@ -135,6 +148,8 @@
 }
 .input::placeholder { color: var(--t3); opacity: 1; }
 .input[aria-invalid="true"] { border-color: var(--warn); }
+/* Beats the pre-redesign input:focus rule until styles.css is deleted. */
+.input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .input:disabled { background: var(--nsoft); color: var(--t3); }
 
 /* --- activity ----------------------------------------------------------- */
@@ -199,3 +214,20 @@
 .toast-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); }
 .br-light .toast { border: var(--border) solid var(--strong); }
 .br-dark .toast { border: var(--border) solid var(--line2); }
+
+/* --- inline notice ------------------------------------------------------ */
+
+.notice-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: 6px 6px 6px var(--s-3);
+  border-left: 3px solid var(--warn);
+  border-radius: var(--radius);
+  background: var(--osoft);
+  color: var(--otext2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.notice-inline .icon-btn { background: transparent; border-color: transparent; color: var(--otext2); }

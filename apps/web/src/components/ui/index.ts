@@ -4,3 +4,4 @@ export { Tag, Pill, Card, TextField, Dots, Caret, Bar, VisuallyHidden, type Tone
 export { ThemeToggle } from "./ThemeToggle";
 export { ToastProvider, useToast } from "./Toast";
 export { Link } from "./Link";
+export { Notice } from "./Notice";

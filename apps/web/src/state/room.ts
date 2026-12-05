@@ -93,6 +93,8 @@ export interface RoomState {
 
   questions: Question[];
   upvoted: string[];
+  /** The server's full question list has arrived (it's sent on every join). */
+  questionsLoaded: boolean;
 
   poll?: Poll;
   results?: PollResults;
@@ -120,6 +122,7 @@ export const initialRoom = (reactionCount: number): RoomState => ({
   memberCount: 0,
   questions: [],
   upvoted: [],
+  questionsLoaded: false,
   reactionTotals: new Array(reactionCount).fill(0),
   bursts: [],
   asks: [],
@@ -243,7 +246,7 @@ function onServer(state: RoomState, m: ServerMessage): RoomState {
       };
 
     case "questionList":
-      return { ...state, questions: m.questions, upvoted: m.upvoted };
+      return { ...state, questions: m.questions, upvoted: m.upvoted, questionsLoaded: true };
 
     case "question": {
       const q: Question = {

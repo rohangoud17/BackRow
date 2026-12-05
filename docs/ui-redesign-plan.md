@@ -1,6 +1,6 @@
 # UI redesign plan (apps/web)
 
-Status: **approved; sessions 1–3 done.** See [Decisions](#decisions) and the [Session checklist](#session-checklist).
+Status: **approved; sessions 1–4 done.** See [Decisions](#decisions) and the [Session checklist](#session-checklist).
 
 ## Scope and rules
 
@@ -161,6 +161,8 @@ Features the designs show that the current backend can't support. Each degrades 
     - *Degrade:* refresh every 30 s while the Live step is visible (Page Visibility API), plus a manual refresh.
     - I'll check the cost of that rate in session 7.
 13. **"Paused. Students see Session ended."** This follows from gap 10: once ended, students see "Session ended", and that is final.
+14. **Taking back an upvote.** The design's upvote toggles, but the server has no way to remove an upvote, and a repeat is `ALREADY_UPVOTED`. Found in session 4.
+    - *Degrade:* once you upvote, the button stays pressed. It is still focusable, but pressing it again does nothing.
 
 Not gaps, only mappings:
 - The design's "Access code" field means the creator key when creating a course, or the course id plus course token when attaching an existing one.
@@ -215,11 +217,21 @@ Each session ends with lint, typecheck, test and `build:web` green, a `git commi
     - Empty boxes use `--line3`, not `--line2`, so the control's border meets 3:1.
     - On screens narrower than 520px, the drifting chips are hidden: they covered the footer and ran off the right edge.
     - The join button stays a real (disabled) button rather than a placeholder span.
-- [ ] **4. Audience: Questions, Poll, reactions.**
+- [x] **4. Audience: Questions, Poll, reactions.**
   - Header, tab bar with badges, composer with character count, Top/Newest sort, question cards (slide-in, count pop, "Answered in class", age).
   - Poll voting card, reaction dock and floats, toasts.
   - Gate, not-found and ended screens.
   - `activity.ts` and `audienceUi.ts` with tests.
+  - *Differences from the mockup, and why:*
+    - The Ask AI tab shows the pre-redesign assistant until session 5.
+    - The server doesn't confirm a posted question to its sender. So "Posted anonymously" waits 1.2 s, and is dropped if a Q&A error (such as the 10-second rate limit) arrives first. In that case the draft is put back so the text isn't lost.
+    - The character limit is the server's 500, not the mockup's 200.
+    - The header shows "Live session" and the code (gap 1), and "N connected" (gap 3). Only connection changes are announced, not every change in the count.
+    - Upvotes are one-way (gap 14). Votes lock once accepted, and "Vote counted" appears only after `voteAccepted` (gap 5).
+    - On screens wider than 640px the screen stays a centered column.
+    - The tabs are a real tablist: arrow keys, Home and End, one tab stop, and badge text for screen readers.
+  - *Also fixed:* the pre-redesign stylesheet now loads before `ui.css`. Its `.card`, `.pill` and `.tag` had been overriding the primitives since session 2, which showed as title-cased tags and white focus rings instead of `--focus`.
+  - *Bundle* (production build; one bundle for the whole app, so this is what a student downloads before fonts): JS 101.3 KB gzipped, up from 97.7 KB after session 3; CSS 7.1 KB gzipped, up from 5.9 KB. The audience screen's own code, measured separately with React and `@backrow/*` external (it includes the shared `ui/` primitives and the old assistant), is 27.1 KB minified, 9.9 KB gzipped. `audience.css` is 2.5 KB gzipped.
 - [ ] **5. Audience: Ask AI.**
   - `AssistantThread` with thinking dots, streaming caret, citation chips, not-found and failure states, timeout, and the no-course empty state.
   - Shared with the presenter panel. Tests for the thread view model.
@@ -244,3 +256,8 @@ Settled on 2026-12-04. Future sessions should not ask about these again.
 2. **Reactions.** The six backend reactions use the labels Got it, Love it, Funny, Interesting, Nice one and Confused. They are drawn as stroke icons, not emoji. Approved as built. The backend indices and their order are unchanged.
 3. **Home drifting chips.** Kept. They are decorative, `aria-hidden`, generic example questions that never claim to be live, and they are off under `prefers-reduced-motion`.
 4. **`uqr` size check.** Moved to session 8, where the QR code is built.
+5. **Home departures from the mockup** (approved 2026-12-04, after session 3):
+   - A look-alike character (O/0, I/1/L, S/5, B/8, Z/2) shows a hint instead of being dropped silently.
+   - Empty code boxes use `--line3` borders, for 3:1 contrast.
+   - Drifting chips are hidden on screens narrower than 520px.
+   - The join button is a real disabled button, not a placeholder span.

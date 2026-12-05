@@ -77,6 +77,11 @@ describe("Q&A", () => {
     expect(s.upvoted).toEqual(["a"]);
   });
 
+  test("questionsLoaded is set only by the full list", () => {
+    expect(run([server({ type: "question", ...q("a") })]).questionsLoaded).toBe(false);
+    expect(run([server({ type: "questionList", questions: [], upvoted: [] })]).questionsLoaded).toBe(true);
+  });
+
   test("a question frame inserts new and replaces existing", () => {
     const s = run([
       server({ type: "question", ...q("a") }),

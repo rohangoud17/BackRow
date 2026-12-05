@@ -5,10 +5,12 @@ import { createRoot } from "react-dom/client";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
+// The pre-redesign styles, kept until each screen is ported (sessions 3–7).
+// Before ui.css, so where their class names collide (.card, .pill, .tag) the
+// new primitives win.
+import "./styles.css";
 import "./styles/motion.css";
 import "./styles/ui.css";
-// The pre-redesign styles, kept until each screen is ported (sessions 3–7).
-import "./styles.css";
 import { useRoute, navigate } from "./lib/router";
 import { configError } from "./lib/config";
 import { ThemeProvider } from "./theme/ThemeProvider";
