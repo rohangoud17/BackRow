@@ -297,13 +297,21 @@ function onServer(state: RoomState, m: ServerMessage): RoomState {
       };
     }
 
-    case "pollResults":
+    case "pollResults": {
       if (state.poll && state.poll.pollId !== m.pollId) return state;
+      // Results broadcasts are debounced across invocations and can arrive out
+      // of order, with no timestamp. Votes can't be changed or withdrawn, so
+      // each count only grows: keep the per-option maximum, so a stale frame
+      // can't make a bar shrink, and never let a stale "open" reopen a closed poll.
+      const prev = state.results;
+      const counts = prev ? m.counts.map((n, i) => Math.max(n, prev.counts[i] ?? 0)) : m.counts;
+      const closed = state.poll?.state === "closed" || prev?.final;
       return {
         ...state,
-        results: { counts: m.counts, totalVotes: m.totalVotes, final: m.final },
-        poll: state.poll ? { ...state.poll, state: m.state } : state.poll,
+        results: { counts, totalVotes: counts.reduce((a, b) => a + b, 0), final: Boolean(prev?.final || m.final) },
+        poll: state.poll ? { ...state.poll, state: closed ? "closed" : m.state } : state.poll,
       };
+    }
 
     case "voteAccepted":
       return state.poll?.pollId === m.pollId ? { ...state, myVote: m.optionIndex } : state;

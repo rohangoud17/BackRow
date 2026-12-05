@@ -1,0 +1,269 @@
+/*
+ * Presenter live console (docs/design/Presenter.dc.html, Live step): join
+ * card and reactions, questions, poll and insights, the confusion alert, and
+ * the course assistant as a right-side panel that collapses to a tab.
+ * Animations are off under prefers-reduced-motion (base.css).
+ */
+
+.pr-main.is-live { padding-top: var(--s-5); }
+
+.lv { display: flex; gap: var(--s-5); align-items: flex-start; }
+.lv-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s-4); }
+.lv-cols { display: flex; flex-wrap: wrap; gap: var(--s-5); align-items: flex-start; }
+.lv-col { min-width: 0; display: flex; flex-direction: column; gap: var(--s-5); }
+.lv-col-a { flex: 1 1 300px; }
+.lv-col-b { flex: 1.3 1 380px; }
+.lv-col-c { flex: 1 1 320px; }
+
+/* --- cards ---------------------------------------------------------------- */
+
+.lv-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-5);
+  background: var(--surface);
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+.lv-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
+.lv-title { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); font-weight: 700; }
+.lv-meta { margin: 0; font-size: var(--fs-sm); color: var(--t3); font-variant-numeric: tabular-nums; }
+.lv-kicker { margin: 0; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--t3); }
+.lv-empty { margin: 0; padding: var(--s-3) 0; font-size: 14px; color: var(--t3); line-height: 1.5; }
+.lv-error { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--otext); }
+.lv-grow { flex: 1; }
+
+.lv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: var(--border-strong) solid var(--line2);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--t4);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform var(--dur-press) ease, border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+.lv-btn:hover:not(:disabled) { border-color: var(--line3); }
+.lv-btn:active:not(:disabled) { transform: scale(0.96); }
+.lv-btn:disabled { color: var(--t3); cursor: not-allowed; }
+.lv-btn-sm { height: 36px; padding: 0 12px; font-size: var(--fs-sm); }
+.lv-btn-block { width: 100%; height: 44px; }
+.lv-btn-primary { border-color: var(--primary); background: var(--primary); color: var(--onprimary); }
+.lv-btn-primary:hover:not(:disabled) { border-color: var(--primary); }
+.lv-btn-primary:disabled { border-color: var(--dis); background: var(--dis); color: var(--t3); }
+.lv-btn.is-answered { border-color: var(--live); background: var(--gsoft); color: var(--gtext); }
+
+/* --- reactions -------------------------------------------------------------- */
+
+.lv-bars { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.lv-bar-row { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.lv-bar-label { flex: none; width: 112px; display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.lv-bar-name { color: var(--t4); }
+.lv-bar { flex: 1; height: 10px; border-radius: var(--radius); background: var(--nsoft); overflow: hidden; }
+.lv-bar-fill { display: block; height: 100%; width: 0; background: var(--t3); transition: width 0.6s ease; }
+.lv-bar-fill.is-lead { background: var(--primary); }
+.lv-poll-opts .lv-bar-fill:not(.is-lead) { background: var(--line3); }
+.lv-bar-n { flex: none; width: 32px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lv-bar-n.is-bumped, .lv-q-votes.is-bumped { animation: pop 0.35s ease; }
+
+/* --- confusion alert -------------------------------------------------------- */
+
+.lv-alert {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  background: var(--osoft);
+  color: var(--otext2);
+  animation: slideIn 0.4s ease;
+}
+.lv-alert-icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--warn);
+  color: #000000;
+  animation: pulse 1.6s infinite;
+}
+.lv-alert-text { flex: 1; font-size: 15px; line-height: 1.45; }
+.lv-alert-btn {
+  flex: none;
+  height: 38px;
+  padding: 0 14px;
+  border: var(--border-strong) solid var(--oline);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--otext2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* --- questions -------------------------------------------------------------- */
+
+.lv-qlist { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.lv-q {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  transition: opacity 0.3s ease, border-color var(--dur-fast) ease;
+}
+.lv-q:focus { outline: none; }
+.lv-q.is-selected, .lv-q:focus-visible { border-color: var(--focus); box-shadow: inset 3px 0 0 var(--focus); }
+.lv-q.is-fresh { border-color: var(--focus); animation: slideIn 0.5s ease; }
+.lv-q.is-hidden { opacity: 0.55; }
+.lv-q.is-hidden .lv-q-text { text-decoration: line-through; text-decoration-color: var(--t3); }
+.lv-q-top { display: flex; gap: 12px; }
+.lv-q-votes {
+  flex: none;
+  width: 32px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.2;
+  color: var(--atext);
+  font-variant-numeric: tabular-nums;
+}
+.lv-q-text { margin: 0; font-size: var(--fs-md); line-height: 1.45; overflow-wrap: anywhere; }
+.lv-q-text .tag { margin-left: 4px; vertical-align: 2px; }
+.lv-q-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding-left: 44px; }
+.lv-q-age { margin-left: auto; font-size: var(--fs-xs); color: var(--t3); }
+
+/* --- poll ------------------------------------------------------------------- */
+
+.lv-poll-q { margin: 0; font-size: var(--fs-md); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.lv-poll-opts { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.lv-poll-opts li { display: flex; flex-direction: column; gap: 4px; }
+.lv-poll-row { display: flex; justify-content: space-between; gap: var(--s-3); font-size: 14px; overflow-wrap: anywhere; }
+.lv-poll-n { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.lv-compose { display: flex; flex-direction: column; gap: var(--s-2); }
+.lv-compose-opts { display: flex; flex-direction: column; gap: var(--s-2); margin: var(--s-2) 0 0; padding: 0; border: 0; }
+.lv-compose-opts legend { padding: 0; margin-bottom: var(--s-2); }
+.lv-compose-row { display: flex; gap: var(--s-2); }
+.lv-compose-row .input { flex: 1; min-width: 0; }
+.lv-compose-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: var(--s-2); }
+
+/* --- insights ----------------------------------------------------------------- */
+
+.lv-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+.lv-stat { display: flex; flex-direction: column; gap: 2px; padding: var(--s-3); border-radius: var(--radius); background: var(--bg); }
+.lv-stat-n { font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.lv-stat-label { font-size: var(--fs-xs); color: var(--t3); }
+.lv-topics { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.lv-topics li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: 10px var(--s-3);
+  border-radius: var(--radius);
+  background: var(--osoft2);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.lv-topics li.is-top { background: var(--osoft); }
+
+/* --- assistant panel ----------------------------------------------------------- */
+
+.lv-asst {
+  flex: 0 0 380px;
+  position: sticky;
+  top: var(--s-5);
+  height: min(860px, calc(100dvh - 120px));
+  min-height: 480px;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  animation: slideLeft 0.35s ease;
+}
+.lv-asst .asst-panel { flex: 1; min-height: 0; }
+.lv-asst .asst-scroll { background: var(--bg); }
+
+.lv-asst-tab {
+  flex: none;
+  position: sticky;
+  top: var(--s-5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-3);
+  width: 52px;
+  height: 220px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--onprimary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lv-asst-tab-text { writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: 0.04em; white-space: nowrap; }
+
+@media (max-width: 1100px) {
+  .lv { flex-direction: column; align-items: stretch; }
+  .lv-asst { flex: none; position: static; height: 600px; }
+  .lv-asst-tab { position: static; flex-direction: row; width: 100%; height: 48px; }
+  .lv-asst-tab-text { writing-mode: horizontal-tb; transform: none; }
+}
+
+/* --- shortcuts dialog ------------------------------------------------------- */
+
+.lv-keys { width: min(520px, calc(100vw - 32px)); }
+.lv-keys-group { display: flex; flex-direction: column; gap: var(--s-2); }
+.lv-keys-group dl { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.lv-keys-row { display: flex; align-items: baseline; gap: var(--s-3); }
+.lv-keys-row dt { flex: none; width: 40px; }
+.lv-keys-row dd { margin: 0; font-size: 14px; color: var(--t2); }
+.lv-keys kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: var(--border) solid var(--line3);
+  border-bottom-width: 2px;
+  border-radius: var(--radius);
+  background: var(--bg);
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+/* Shortcuts on/off (WCAG 2.1.4). A real checkbox, drawn as a switch. */
+.lv-switch { position: relative; display: flex; align-items: flex-start; gap: var(--s-3); padding: var(--s-3); border: var(--border) solid var(--line2); border-radius: var(--radius); cursor: pointer; }
+.lv-switch input { position: absolute; opacity: 0; width: 44px; height: 24px; margin: 0; cursor: pointer; }
+.lv-switch-track { flex: none; position: relative; width: 44px; height: 24px; border-radius: 12px; background: var(--line3); transition: background-color var(--dur-fast) ease; }
+.lv-switch-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); transition: transform var(--dur-fast) ease; }
+.lv-switch input:checked + .lv-switch-track { background: var(--live); }
+.lv-switch input:checked + .lv-switch-track .lv-switch-thumb { transform: translateX(20px); }
+.lv-switch input:focus-visible + .lv-switch-track { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lv-switch-text { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.lv-switch-text span { color: var(--t2); font-size: var(--fs-sm); }
+.lv-keys-group.is-off { opacity: 0.55; }

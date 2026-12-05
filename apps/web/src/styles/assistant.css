@@ -1,8 +1,6 @@
 /*
  * Course assistant thread (components/assistant). Used as the audience's Ask
- * AI tab, the audience's desktop side panel, and later the presenter's panel.
- * Buttons set their own border, padding and background: the pre-redesign
- * stylesheet still has a global button rule.
+ * AI tab, the audience's desktop side panel, and the presenter's panel.
  */
 
 .asst { display: flex; flex-direction: column; gap: var(--s-3); min-height: 0; }
@@ -41,6 +39,8 @@
   background: var(--asoft);
   color: var(--atext);
 }
+.asst-head-text { flex: 1; min-width: 0; }
+.asst-head-actions { flex: none; display: flex; gap: 6px; }
 .asst-title { margin: 0; font-family: var(--font-body); font-size: 16px; font-weight: 700; }
 .asst-sub { margin: 0; font-size: var(--fs-xs); color: var(--t3); }
 

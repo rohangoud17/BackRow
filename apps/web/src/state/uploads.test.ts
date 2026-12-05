@@ -1,6 +1,10 @@
 import { MAX_TEXT_UPLOAD_BYTES, MAX_UPLOAD_BYTES, type DocumentSummary } from "@backrow/shared";
 import {
   docView,
+  INTERRUPTED_TEXT,
+  isInterrupted,
+  needsPolling,
+  STUCK_UPLOAD_MS,
   formatBytes,
   initialUploads,
   nextQueued,
@@ -113,5 +117,47 @@ describe("docView", () => {
       expect(docView({ ...base, status })).toMatchObject({ busy: true, canDelete: false, tone: "neutral" });
     }
     expect(docView({ ...base, status: "processing" }).label).toBe("Processing…");
+  });
+});
+
+describe("interrupted uploads (gap 16)", () => {
+  const t0 = 1_000_000;
+  const up: DocumentSummary = { docId: "u", title: "u", filename: "u.pdf", status: "uploading", bytes: 1, uploadedAt: t0 };
+  const none = new Set<string>();
+
+  test("uploading turns interrupted only after 2 minutes", () => {
+    expect(isInterrupted(up, t0 + STUCK_UPLOAD_MS, none)).toBe(false);
+    expect(isInterrupted(up, t0 + STUCK_UPLOAD_MS + 1, none)).toBe(true);
+  });
+
+  test("a failed S3 upload in this tab is interrupted at once", () => {
+    expect(isInterrupted(up, t0 + 1, new Set(["u"]))).toBe(true);
+  });
+
+  test("only uploading can be interrupted", () => {
+    expect(isInterrupted({ ...up, status: "processing" }, t0 + 10 * STUCK_UPLOAD_MS, new Set(["u"]))).toBe(false);
+  });
+
+  test("muted row with the re-upload message and no delete", () => {
+    expect(docView(up, t0 + STUCK_UPLOAD_MS + 1, none)).toEqual({
+      label: "Interrupted",
+      tone: "neutral",
+      busy: false,
+      reason: INTERRUPTED_TEXT,
+      canDelete: false,
+      muted: true,
+    });
+    expect(INTERRUPTED_TEXT).toBe("Upload interrupted. Re-upload the file.");
+    expect(docView(up, t0 + 1, none)).toMatchObject({ busy: true, label: "Uploading…" });
+  });
+
+  test("polling stops when only interrupted uploads remain", () => {
+    const later = t0 + STUCK_UPLOAD_MS + 1;
+    const ready = { ...up, docId: "r", status: "ready" as const };
+    expect(needsPolling([up, ready], t0 + 1, none)).toBe(true);
+    expect(needsPolling([up, ready], later, none)).toBe(false);
+    expect(needsPolling([up], t0 + 1, new Set(["u"]))).toBe(false);
+    expect(needsPolling([up, { ...up, docId: "p", status: "processing" }], later, none)).toBe(true);
+    expect(needsPolling([ready], t0, none)).toBe(false);
   });
 });

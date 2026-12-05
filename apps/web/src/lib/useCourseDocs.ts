@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import type { DocumentSummary } from "@backrow/shared";
-import { ingestPending, listDocuments } from "./courses";
+import { listDocuments } from "./courses";
 import type { PresenterSecrets } from "./presenterStore";
 import { httpErrorText } from "../state/text";
+import { needsPolling } from "../state/uploads";
 
 /** How often to re-list while a document is uploading, processing or deleting. */
 export const DOC_POLL_MS = 3000;
@@ -10,12 +11,16 @@ export const DOC_POLL_MS = 3000;
 /**
  * The attached course's documents. Re-lists every few seconds while anything
  * is still moving through ingest, so rows go Processing → Ready (or Failed)
- * on their own, and stops once everything has settled.
+ * on their own, and stops once everything has settled. An interrupted upload
+ * (gap 16) never settles, so it doesn't count.
  */
 export function useCourseDocs(course: PresenterSecrets["course"]) {
   const [docs, setDocs] = useState<DocumentSummary[]>();
   const [name, setName] = useState<string>();
   const [error, setError] = useState<string>();
+  // Documents whose S3 upload failed in this tab. In memory only.
+  const [interrupted, setInterrupted] = useState<ReadonlySet<string>>(() => new Set());
+  const markInterrupted = useCallback((docId: string) => setInterrupted((s) => new Set(s).add(docId)), []);
   const courseId = course?.courseId;
   const courseToken = course?.courseToken;
 
@@ -39,10 +44,10 @@ export function useCourseDocs(course: PresenterSecrets["course"]) {
   }, [refresh]);
 
   useEffect(() => {
-    if (!docs || !ingestPending(docs)) return;
+    if (!docs || !needsPolling(docs, Date.now(), interrupted)) return;
     const t = setInterval(refresh, DOC_POLL_MS);
     return () => clearInterval(t);
-  }, [docs, refresh]);
+  }, [docs, refresh, interrupted]);
 
-  return { docs, name, error, refresh };
+  return { docs, name, error, refresh, interrupted, markInterrupted };
 }

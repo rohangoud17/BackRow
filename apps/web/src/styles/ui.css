@@ -1,14 +1,19 @@
 /* Primitives (components/ui). Values follow the design references. */
 
-/*
- * Focus ring. base.css sets it with :where() (no specificity); this repeats
- * it at element+pseudo specificity so the pre-redesign button:focus-visible
- * rule in styles.css can't recolor it. Drop with styles.css after session 7.
- */
-:is(a, button, [tabindex]):focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
+/* A centered message page: "Page not found", "Not configured". */
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-4);
+  max-width: 460px;
+  margin: 0 auto;
+  padding: var(--s-8) var(--s-4);
+  text-align: center;
 }
+.center h1 { font-size: var(--fs-2xl); }
+.center p { color: var(--t2); }
+.center-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); justify-content: center; }
 
 /* --- buttons ------------------------------------------------------------ */
 
@@ -83,9 +88,7 @@
   font-weight: 600;
   line-height: 1.4;
   white-space: nowrap;
-  /* Reset what the pre-redesign .tag sets (styles.css). */
   margin: 0;
-  text-transform: none;
 }
 .tag-caps { text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
 .tag-accent { background: var(--asoft); color: var(--atext2); }
@@ -148,7 +151,6 @@
 }
 .input::placeholder { color: var(--t3); opacity: 1; }
 .input[aria-invalid="true"] { border-color: var(--warn); }
-/* Beats the pre-redesign input:focus rule until styles.css is deleted. */
 .input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .input:disabled { background: var(--nsoft); color: var(--t3); }
 

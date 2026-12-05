@@ -10,6 +10,7 @@ import {
   nextQueued,
   uploadPct,
   uploadsReducer,
+  type DocView,
   type Upload,
 } from "../../state/uploads";
 import { Button, ConfirmDialog, Dots, Icon, IconButton, Tag, TextField, useToast } from "../ui";
@@ -20,7 +21,14 @@ type Course = NonNullable<PresenterSecrets["course"]>;
 interface Props {
   secrets: PresenterSecrets;
   update: (next: PresenterSecrets) => void;
-  docs: { docs?: DocumentSummary[]; name?: string; error?: string; refresh: () => Promise<void> };
+  docs: {
+    docs?: DocumentSummary[];
+    name?: string;
+    error?: string;
+    refresh: () => Promise<void>;
+    interrupted: ReadonlySet<string>;
+    markInterrupted: (docId: string) => void;
+  };
   locked: boolean;
   onContinue: () => void;
 }
@@ -258,7 +266,7 @@ function TokenOnce({ course, onDone }: { course: Course; onDone: () => void }) {
 
 function Documents({
   course,
-  docs: { docs, name, error: listError, refresh },
+  docs: { docs, name, error: listError, refresh, interrupted, markInterrupted },
   locked,
   detach,
 }: {
@@ -285,19 +293,27 @@ function Documents({
     // Taken out of the map now, so a re-run of this effect can't send it twice.
     files.current.delete(id);
     send({ type: "start", id });
+    let docId: string | undefined;
     uploadDocument(course.courseId, course.courseToken, file, {
-      onCreated: setInflight,
+      onCreated: (d) => {
+        docId = d;
+        setInflight(d);
+      },
       onProgress: (loaded) => send({ type: "progress", id, loaded }),
     })
       .then(
         () => send({ type: "done", id }),
-        (err) => send({ type: "failed", id, error: httpErrorText(err) })
+        (err) => {
+          // The record exists but its bytes never reached S3: it's stuck (gap 16).
+          if (docId) markInterrupted(docId);
+          send({ type: "failed", id, error: httpErrorText(err) });
+        }
       )
       .finally(() => {
         setInflight(undefined);
         refresh();
       });
-  }, [next, course.courseId, course.courseToken, refresh]);
+  }, [next, course.courseId, course.courseToken, refresh, markInterrupted]);
 
   const add = (list: File[]) => {
     const start = uploads.seq;
@@ -324,6 +340,8 @@ function Documents({
   // The row being sent shows as an upload with progress, not as a document.
   const shown = docs?.filter((d) => d.docId !== inflight);
   const ready = docs?.filter((d) => d.status === "ready").length ?? 0;
+  // Read at render: every poll re-renders, and that's what can flip a row to interrupted.
+  const now = Date.now();
 
   return (
     <div className="pr-docs">
@@ -365,7 +383,7 @@ function Documents({
         shown.length > 0 && (
           <ul className="pr-list" aria-label={`Documents, ${ready} ready`}>
             {shown.map((d) => (
-              <DocRow key={d.docId} d={d} onDelete={() => setConfirm(d)} />
+              <DocRow key={d.docId} d={d} v={docView(d, now, interrupted)} onDelete={() => setConfirm(d)} />
             ))}
           </ul>
         )
@@ -421,15 +439,14 @@ function UploadRow({ u, onDismiss }: { u: Upload; onDismiss: () => void }) {
   );
 }
 
-function DocRow({ d, onDelete }: { d: DocumentSummary; onDelete: () => void }) {
-  const v = docView(d);
+function DocRow({ d, v, onDelete }: { d: DocumentSummary; v: DocView; onDelete: () => void }) {
   return (
-    <li className={`pr-doc${d.status === "failed" ? " is-failed" : ""}`}>
+    <li className={`pr-doc${d.status === "failed" ? " is-failed" : ""}${v.muted ? " is-muted" : ""}`}>
       <Icon name="file" size={20} className="pr-doc-icon" />
       <div className="pr-doc-body">
         <span className="pr-doc-name">{d.title}</span>
         {v.reason ? (
-          <span className="pr-doc-reason">{v.reason}</span>
+          <span className={v.muted ? "pr-doc-meta" : "pr-doc-reason"}>{v.reason}</span>
         ) : (
           <span className="pr-doc-meta">{formatBytes(d.bytes)}</span>
         )}

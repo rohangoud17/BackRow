@@ -86,7 +86,3 @@ export async function uploadDocument(
   hooks.onProgress?.(file.size);
   return start.docId;
 }
-
-/** Whether any document is still moving through ingest. */
-export const ingestPending = (docs: DocumentSummary[]): boolean =>
-  docs.some((d) => d.status === "uploading" || d.status === "processing" || d.status === "deleting");

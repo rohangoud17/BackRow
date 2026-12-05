@@ -28,6 +28,10 @@ export const ICONS = {
   logo: "M4 18h16M6 14h12M8 10h8M10 6h4",
   trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
   file: "M14 3H6v18h12V7zM14 3v4h4",
+  keyboard: "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M8 14h8",
+  expand: "M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5",
+  shrink: "M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5",
+  refresh: "M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6",
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -1,10 +1,6 @@
 /*
  * Audience (docs/design/Audience.dc.html). Phone first: header, scrolling
  * panel, reaction dock, tab bar. On wider screens it stays a centered column.
- *
- * The pre-redesign stylesheet still sets global button/h1/p rules, so every
- * custom button here sets its own border, radius, padding, background and
- * wrapping. That goes away with styles.css after session 7.
  */
 
 .aud {

@@ -5,21 +5,21 @@ import { createRoot } from "react-dom/client";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
-// The pre-redesign styles, kept until each screen is ported (sessions 3–7).
-// Before ui.css, so where their class names collide (.card, .pill, .tag) the
-// new primitives win.
-import "./styles.css";
 import "./styles/motion.css";
 import "./styles/ui.css";
 import { useRoute, navigate } from "./lib/router";
 import { configError } from "./lib/config";
 import { ThemeProvider } from "./theme/ThemeProvider";
 import { PROJECTOR_THEME_KEY, THEME_KEY } from "./theme/theme";
-import { ToastProvider } from "./components/ui";
-import { Home } from "./screens/Home";
-import { Audience } from "./screens/Audience";
-import { Presenter } from "./screens/Presenter";
-import { Projector } from "./screens/Projector";
+import { Button, Dots, ErrorBoundary, ToastProvider } from "./components/ui";
+
+// Each screen is its own chunk, so a phone joining a session doesn't download
+// the presenter console, and the projector (one machine per room) stays out
+// of everyone else's bundle.
+const Home = lazy(() => import("./screens/Home").then((m) => ({ default: m.Home })));
+const Audience = lazy(() => import("./screens/Audience").then((m) => ({ default: m.Audience })));
+const Presenter = lazy(() => import("./screens/Presenter").then((m) => ({ default: m.Presenter })));
+const Projector = lazy(() => import("./screens/Projector").then((m) => ({ default: m.Projector })));
 
 // Vite replaces import.meta.env.DEV with `false` in production, so this branch
 // and the dynamic import inside it are dropped from the production bundle.
@@ -32,9 +32,25 @@ function App() {
   return (
     <ThemeProvider key={route.name === "projector" ? "projector" : "app"} storageKey={route.name === "projector" ? PROJECTOR_THEME_KEY : THEME_KEY}>
       <ToastProvider>
-        <Screen route={route} />
+        {/* One boundary per screen: keyed by route, so leaving a crashed screen starts clean. */}
+        <ErrorBoundary key={route.name === "join" ? `join:${route.code}` : route.name} screen={route.name}>
+          <Suspense fallback={<Loading />}>
+            <Screen route={route} />
+          </Suspense>
+        </ErrorBoundary>
       </ToastProvider>
     </ThemeProvider>
+  );
+}
+
+/** Shown while a screen's chunk loads: usually too briefly to notice. */
+function Loading() {
+  return (
+    <main className="center">
+      <p role="status">
+        Loading <Dots />
+      </p>
+    </main>
   );
 }
 
@@ -69,7 +85,9 @@ function Screen({ route }: { route: ReturnType<typeof useRoute> }) {
       return (
         <main className="center">
           <h1>Page not found</h1>
-          <button onClick={() => navigate("/")}>Back home</button>
+          <Button variant="outline" onClick={() => navigate("/")}>
+            Back home
+          </Button>
         </main>
       );
   }

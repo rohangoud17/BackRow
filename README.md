@@ -37,9 +37,12 @@ courses and the assistant.
 
 ## Web app (`apps/web`)
 
-One Vite + React app with three routes: `/` (join by code, or start
-presenting), `/join/:code` (audience, built for phones) and `/present`
-(presenter console).
+One Vite + React app with four routes: `/` (join by code, or start
+presenting), `/join/:code` (audience, built for phones), `/present`
+(presenter console) and `/present/screen` (projector view, opened from the
+console's "Open projector view"). Each route is its own lazy-loaded chunk.
+Screenshots of every route, in both themes, on phone and desktop, are in
+[docs/design/screens/](docs/design/screens/).
 
 ```bash
 cp apps/web/.env.example apps/web/.env.local   # fill in HttpUrl and WebSocketUrl from the stack outputs
@@ -67,6 +70,13 @@ or a copied join link. Only the join code goes in the link. A course token is
 shown once when the course is created; save it to attach the course again
 later.
 
+**Projector view.** `/present/screen` joins as a read-only audience
+connection, so it shows exactly what students see. It gets the session code
+from the console tab over `BroadcastChannel` (the code only, never a token).
+Opened by hand in a browser with no console, it asks for the code. The QR
+code of the join link is generated in the browser (`uqr`); nothing is sent to
+a QR service.
+
 ## Repo layout
 
 ```
@@ -79,7 +89,7 @@ backrow/
                     #   poll, Q&A and reaction logic lives in realtime/src/lib
     rag/            # course + document handlers, extraction, chunking, embedding
   apps/
-    web/            # React + Vite app: audience and presenter (npm run dev:web)
+    web/            # React + Vite app: audience, presenter, projector (npm run dev:web)
     harness/        # dev harness for the two-tab demo (npm run harness)
   scripts/          # load test, smoke tests, RAG eval
   docs/             # roadmap, ADRs, architecture, branching

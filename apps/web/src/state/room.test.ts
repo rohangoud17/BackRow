@@ -172,6 +172,25 @@ describe("polls", () => {
     expect(s.results).toBeUndefined();
   });
 
+  test("an out-of-order results frame can't shrink a count", () => {
+    const s = run([
+      poll("p1"),
+      server({ type: "pollResults", pollId: "p1", counts: [1, 1], totalVotes: 2, state: "open", final: false }),
+      server({ type: "pollResults", pollId: "p1", counts: [0, 1], totalVotes: 1, state: "open", final: false }),
+    ]);
+    expect(s.results).toEqual({ counts: [1, 1], totalVotes: 2, final: false });
+  });
+
+  test("a stale open frame after the final tally doesn't reopen the poll", () => {
+    const s = run([
+      poll("p1"),
+      server({ type: "pollResults", pollId: "p1", counts: [3, 4], totalVotes: 7, state: "closed", final: true }),
+      server({ type: "pollResults", pollId: "p1", counts: [3, 3], totalVotes: 6, state: "open", final: false }),
+    ]);
+    expect(s.poll?.state).toBe("closed");
+    expect(s.results).toEqual({ counts: [3, 4], totalVotes: 7, final: true });
+  });
+
   test("the launch of a draft keeps its id and opens it", () => {
     const s = run([poll("p1", "draft"), poll("p1", "open")]);
     expect(s.poll?.state).toBe("open");
