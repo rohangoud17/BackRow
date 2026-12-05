@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, Ref } from "react";
 import type { IconName } from "../../theme/icons";
 import { Icon } from "./Icon";
 
@@ -12,6 +12,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   iconEnd?: IconName;
   /** Caps and tracking, as the design's buttons. Off for free-text chips. */
   caps?: boolean;
+  ref?: Ref<HTMLButtonElement>;
 }
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ");

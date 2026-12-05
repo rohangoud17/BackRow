@@ -1,0 +1,277 @@
+/*
+ * Presenter console, setup steps (docs/design/Presenter.dc.html): header with
+ * the step nav, the Course material and Session cards, and the live join
+ * card. The live panels below the join card are still the pre-redesign ones
+ * until session 7.
+ *
+ * Custom buttons set their own border, padding, background and wrapping: the
+ * pre-redesign stylesheet still has global button, h1 and p rules.
+ */
+
+.pr { min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); }
+
+/* --- header --------------------------------------------------------------- */
+
+.pr-head { background: var(--surface); border-bottom: var(--border) solid var(--line); }
+.pr-head-in {
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  gap: var(--s-6);
+  flex-wrap: wrap;
+}
+.pr-brand {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.pr-steps { flex: 1; min-width: 0; }
+.pr-steps ol { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pr-step {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 40px;
+  padding: 0 14px;
+  border: var(--border-strong) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--t4);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+.pr-step:hover:not(:disabled) { border-color: var(--line3); }
+.pr-step.is-current { border-color: var(--primary); background: var(--asoft); color: var(--atext2); }
+.pr-step:disabled { opacity: 1; color: var(--t3); cursor: not-allowed; }
+.pr-step-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--line);
+  color: var(--t4);
+  font-size: var(--fs-xs);
+}
+.pr-step.is-current .pr-step-dot,
+.pr-step.is-done .pr-step-dot { background: var(--primary); color: var(--onprimary); }
+
+/* --- setup cards ------------------------------------------------------------ */
+
+.pr-main { max-width: 1680px; margin: 0 auto; padding: var(--s-6) 28px 48px; }
+
+.pr-card {
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: var(--s-7);
+  background: var(--surface);
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+}
+.pr-h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-2xl); line-height: 1.15; }
+.pr-lead { margin: 0; color: var(--t2); line-height: 1.55; }
+.pr-lead b { color: var(--ink); }
+.pr-warn {
+  margin: 0;
+  padding: var(--s-3) 14px;
+  border-left: 3px solid var(--warn);
+  border-radius: var(--radius);
+  background: var(--osoft);
+  color: var(--otext2);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.pr-small { margin: 0; font-size: var(--fs-sm); color: var(--t3); line-height: 1.5; }
+.pr-kicker { font-size: var(--fs-xs); font-weight: 600; color: var(--t3); text-transform: uppercase; letter-spacing: 0.06em; }
+.pr-error {
+  margin: 0;
+  padding: 10px var(--s-3);
+  border-left: 3px solid var(--warn);
+  border-radius: var(--radius);
+  background: var(--osoft);
+  color: var(--otext2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.pr-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.pr-code-inline { font-family: var(--font-display); letter-spacing: 0.1em; }
+
+.pr-setup, .pr-form, .pr-docs, .pr-once { display: flex; flex-direction: column; gap: var(--s-4); }
+.pr-form > .btn { align-self: flex-start; }
+.pr-row { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.pr-row > .field { flex: 1 1 200px; }
+.pr-row > .pr-grow { flex: 1 1 260px; }
+
+/* New course / Existing course */
+.pr-seg { display: inline-flex; align-self: flex-start; border: var(--border-strong) solid var(--line2); border-radius: var(--radius); }
+.pr-seg-btn {
+  height: 38px;
+  padding: 0 var(--s-4);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--t3);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pr-seg-btn + .pr-seg-btn { border-left: var(--border-strong) solid var(--line2); }
+.pr-seg-btn.is-on { background: var(--primary); color: var(--onprimary); }
+
+/* Token shown once */
+.pr-once > .btn { align-self: flex-start; }
+.pr-kv { display: flex; flex-direction: column; gap: var(--s-3); margin: 0; }
+.pr-kv dt { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.pr-kv dd { display: flex; align-items: center; gap: var(--s-2); margin: 0; }
+.pr-kv code {
+  flex: 1;
+  min-width: 0;
+  padding: 10px var(--s-3);
+  border: var(--border) solid var(--line2);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* Attached course */
+.pr-course { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.pr-course-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pr-course-name b { font-size: var(--fs-lg); overflow-wrap: anywhere; }
+
+/* --- drop zone and rows --------------------------------------------------- */
+
+.pr-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: var(--s-7);
+  border: 2px dashed var(--line3);
+  border-radius: var(--radius);
+  text-align: center;
+  color: var(--t4);
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+.pr-drop.is-over { border-color: var(--primary); background: var(--asoft); }
+.pr-drop-title { font-weight: 600; }
+.pr-drop-browse {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--atext);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.pr-drop-hint { font-size: var(--fs-sm); color: var(--t3); }
+
+.pr-list { display: flex; flex-direction: column; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.pr-doc {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) 14px;
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  animation: slideIn var(--dur-med) ease;
+}
+.pr-doc-icon { flex: none; color: var(--t3); }
+.pr-doc.is-failed { border-left: 3px solid var(--warn); }
+.pr-doc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.pr-doc-name { font-weight: 500; overflow-wrap: anywhere; }
+.pr-doc-meta { font-size: var(--fs-xs); color: var(--t3); font-variant-numeric: tabular-nums; }
+.pr-doc-reason { font-size: var(--fs-sm); color: var(--otext); font-weight: 600; line-height: 1.45; }
+.pr-doc-status { flex: none; display: flex; align-items: center; gap: var(--s-2); color: var(--t3); }
+.pr-doc-status .dots span { background: currentColor; }
+
+.pr-progress { display: flex; align-items: center; gap: 10px; }
+.pr-progress progress {
+  flex: 1;
+  max-width: 320px;
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--pfill);
+  overflow: hidden;
+  appearance: none;
+}
+.pr-progress progress::-webkit-progress-bar { background: var(--pfill); }
+.pr-progress progress::-webkit-progress-value { background: var(--primary); transition: width var(--dur-fast) linear; }
+.pr-progress progress::-moz-progress-bar { background: var(--primary); }
+
+/* --- live ------------------------------------------------------------------- */
+
+.pr-live { display: flex; flex-wrap: wrap; gap: var(--s-5); align-items: flex-start; }
+.pr-live-side { flex: 1 1 340px; min-width: 0; max-width: 480px; display: flex; flex-direction: column; gap: var(--s-5); }
+.pr-live-main { flex: 999 1 480px; min-width: 0; }
+
+.pr-join {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--s-6);
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--strong);
+  color: var(--onstrong);
+}
+.pr-join-at { font-size: var(--fs-sm); font-weight: 600; color: #b9bec9; text-transform: uppercase; letter-spacing: 0.04em; overflow-wrap: anywhere; }
+.pr-join-code {
+  font-family: var(--font-display);
+  font-size: var(--fs-code);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.08em;
+}
+.pr-join-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.pr-join-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: var(--border) solid rgba(255, 255, 255, 0.4);
+  border-radius: var(--radius);
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform var(--dur-press) ease;
+}
+.pr-join-btn:active { transform: scale(0.96); }
+.pr-join-btn.is-start { border-color: #0b8a47; background: #0b8a47; }
+.pr-join-btn.is-end { border-color: var(--danger); background: var(--danger); }
+.pr-join-btn:focus-visible { outline-color: #ffffff; }
+.pr-join-note { font-size: 14px; color: #b9bec9; line-height: 1.45; }
+
+@media (max-width: 640px) {
+  .pr-head-in { padding: var(--s-3) var(--s-4); gap: var(--s-3); }
+  .pr-steps { order: 3; flex-basis: 100%; }
+  .pr-brand { flex: 1; }
+  .pr-main { padding: var(--s-4) var(--s-4) var(--s-8); }
+  .pr-card { padding: var(--s-5); }
+  .pr-step { padding: 0 10px; font-size: 13px; }
+}

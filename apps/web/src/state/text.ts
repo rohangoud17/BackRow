@@ -56,10 +56,10 @@ export const FAIL_REASON_TEXT: Record<DocumentFailReason, string> = {
  * falls back to the server's own message.
  */
 export const HTTP_ERROR_TEXT: Record<string, string> = {
-  NOT_CONFIGURED: "Course creation isn't set up on this server yet (no creator key configured).",
-  INVALID_CREATOR_KEY: "That creator key isn't right.",
-  COURSE_LIMIT: "This creator key has reached its course limit.",
-  INVALID_COURSE_TOKEN: "Unknown course, or the course token is wrong.",
+  NOT_CONFIGURED: "Course creation isn't set up on this server yet (no access code configured).",
+  INVALID_CREATOR_KEY: "That access code isn't right.",
+  COURSE_LIMIT: "This access code has reached its course limit.",
+  INVALID_COURSE_TOKEN: "Unknown course ID, or the course token is wrong.",
   COURSE_TOKEN_REQUIRED: "A course token is needed to attach a course.",
   EXPORT_TO_PDF: "PowerPoint and Word files aren't supported yet. Export to PDF and re-upload.",
   UNSUPPORTED_TYPE: "Only PDF, .txt and .md files can be uploaded.",

@@ -231,3 +231,23 @@
   font-weight: 600;
 }
 .notice-inline .icon-btn { background: transparent; border-color: transparent; color: var(--otext2); }
+
+/* --- confirmation dialog (components/ui/ConfirmDialog) ---------------------- */
+
+.dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 0;
+  border: var(--border) solid var(--line2);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+.dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+.dialog[open] { animation: slideIn var(--dur-med) ease; }
+.dialog-body { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-6); }
+.dialog-title { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); }
+.dialog-text { color: var(--t2); line-height: 1.55; }
+.dialog-text p { margin: 0; }
+.dialog-text b { color: var(--ink); overflow-wrap: anywhere; }
+.dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--s-2); }

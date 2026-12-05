@@ -1,6 +1,6 @@
 # UI redesign plan (apps/web)
 
-Status: **approved; sessions 1–5 done.** See [Decisions](#decisions) and the [Session checklist](#session-checklist).
+Status: **approved; sessions 1–6 done.** See [Decisions](#decisions) and the [Session checklist](#session-checklist).
 
 ## Scope and rules
 
@@ -149,7 +149,7 @@ Features the designs show that the current backend can't support. Each degrades 
    - *Degrade:* chips read "[1] Lecture 04 · p. 3". Expanding a chip shows the document title and page, without a quote.
 8. **"Helpful?" rating.** There is no endpoint. *Degrade:* omitted.
 9. **Suggested questions.** There's no source for audience suggestions.
-   - *Degrade:* the audience gets three generic starter prompts that work for any course ("What are the main ideas covered so far?"). They are never presented as what the class is asking. (Changed in session 5, when the side panel's spec asked for suggested prompts.)
+   - *Degrade:* the audience gets a row labelled "Try asking" with three generic starter prompts that work for any course ("What are the main ideas covered so far?"). They are never presented as what the class is asking. (Changed in session 5, when the side panel's spec asked for suggested prompts; kept by decision 8.)
    - The presenter panel shows the current insights topics as one-tap prompts, but only when they exist.
 10. **Pause and resume.** The lifecycle is lobby → active → closed, one way.
     - *Degrade:* "Start session" (lobby → active).
@@ -168,9 +168,13 @@ Features the designs show that the current backend can't support. Each degrades 
     - Every full list bumps `questionsEpoch`, and views treat it as a baseline: a list that arrives late never animates or counts as new.
     - *Cost:* after a reconnect, questions posted during the drop count as seen rather than new.
     - Always sending the list, even when empty, would remove the timer. That's a backend change, for later.
+16. **A document stuck in "uploading".** If the browser's POST to S3 fails after the server has presigned it, the document record stays `uploading`. The server refuses to delete it (`DOCUMENT_BUSY`), and no ingest ever moves it on. Found in session 6.
+    - *Degrade:* the upload row shows the failure, and the document row stays "Uploading…" with no delete button.
+    - While it exists, the console keeps re-listing documents every 3 s on the Course step. That's one cheap GET each time, with no AI involved.
+    - The fix would be an expiry on `uploading` records, or letting them be deleted. That's a backend change, for later.
 
 Not gaps, only mappings:
-- The design's "Access code" field means the creator key when creating a course, or the course id plus course token when attaching an existing one.
+- The design's "Access code" field is the creator key, used when creating a course. Attaching an existing course asks for its "Course ID" and "Course token" by those names (session 6).
 - A document's "Ready · 18 pages" comes from `DocumentSummary.pages`.
 - "Answered in class" comes from the question state `answered`.
 - The presenter's "Answered" toggle back is `restore`.
@@ -262,11 +266,39 @@ Each session ends with lint, typecheck, test and `build:web` green, a `git commi
     - An answer with a citation chip, at phone and desktop width.
   - *Bedrock use:* the on-topic question ("What is memoization?") was answered once, in the first run. That run can't tell whether it was generated or served from the cache. Every later run was a cache hit ("served from a saved answer"). Off-topic asks cost one embedding each and no generation. About 10 asks of the course's 200 per day were used.
   - *Bundle:* JS 103.5 KB gzipped (101.3 KB after session 4); CSS 7.8 KB gzipped (7.1 KB). The audience screen's own code is 33.1 KB minified, 11.9 KB gzipped, with React and `@backrow/*` external. `assistant.css` is 1.4 KB gzipped.
-- [ ] **6. Presenter setup.**
+- [x] **6. Presenter setup.**
   - Step nav, the Course step (create or attach, drop zone and browse, document rows with status and fail reasons, delete, the "token shown once" panel), the Session step, and "Create session and go live".
   - `presenterFlow.ts` with tests.
+  - *Built:*
+    - A step nav (Course material → Session → Live) with numbered dots, ✓ for steps behind you, `aria-current="step"`. Live stays disabled until a session exists. The console opens on Live when this tab already has a session.
+    - **Course step.** New course (Course name, "Access code") or existing course (Course ID, Course token, checked against the server before anything is stored). After creating, a "Save your course token" panel shows the ID and token once, with copy buttons.
+    - A drop zone with a keyboard-reachable "browse" button and multi-file picking. Files are checked in the browser first with the server's own rules (`classifyUpload`, the size limits, empty files), so a .pptx gets "Export to PDF" without a request.
+    - Uploads go one at a time in drop order. Each has a progress bar from XHR upload events, since fetch reports no progress.
+    - Document rows: "Ready · N pages", "Uploading…" or "Processing…" with dots, and "Failed" with the human reason from `FAIL_REASON_TEXT`. The list re-polls every 3 s while anything is in flight (`useCourseDocs`) and stops once all rows have settled.
+    - Delete through a confirmation dialog. `ConfirmDialog` is a new primitive on native `<dialog>`: the page behind is inert, Escape cancels, and focus starts on Cancel.
+    - The security note: the access code and course token are forgotten when the tab closes, and are never put in a link.
+    - **Session step.** Names the course and its count of ready documents, warns when none are ready yet, and offers "Create session". There's no title field (gap 1).
+    - **Live join card.** "Join at <host>", the 56px code, Copy link (toast), and Start session. End session asks first and says it's final. A status line shows "Not started / Live · N connected / Ended", and "Start a new session" appears once the session has ended. The live panels below it are still the pre-redesign ones until session 7.
+    - Once a session exists, the course can't be swapped, though documents can still be added or deleted.
+    - `presenterFlow.ts` (steps, marks, lock, summaries, lifecycle button, status line) and `uploads.ts` (validation, upload queue, document labels), with 28 tests. The old `components/Course.tsx` is removed.
+    - Error text says "access code" instead of "creator key".
+  - *Departures from the mockup:*
+    - The button reads "Create session", not "Create session and go live". Sessions start in the lobby, and the presenter starts them from the join card.
+    - No "Open projector view" link yet: the projector is a placeholder until session 8.
+    - The drop zone also takes .txt and .md, which the backend accepts, and its hint says so.
+    - "Continue without course material" when no course is attached, since the step is optional.
+  - *Fixed:* reloading the console after ending a session sat on "Connecting…". The server refuses the presenter's rejoin with `SESSION_CLOSED` and sends no state back. It now reads "Ended" and offers a new session.
+  - *Found:* gap 16 (a document stuck in "uploading").
+  - *Verified on dev (headless Edge, 39 checks, run in both themes, AI-free):*
+    - Creating a course with a wrong access code is rejected (`INVALID_CREATOR_KEY`), so no course was created.
+    - Attaching with a wrong token is rejected. Attaching the existing dev course by ID and token works.
+    - A .pptx is refused in the browser. A fake PDF and a whitespace-only .txt upload with progress, show Uploading… or Processing…, then fail with "This file isn't a valid PDF." and "No text could be found in this file.". Both fail before any embedding call.
+    - Delete: Escape cancels, Delete removes. The run then checks that the course is back to exactly its original documents, and it deletes any `e2e-` leftovers in a finally block.
+    - Create session, big code, copy link (clipboard read back), Start, course locked, End (Cancel keeps it live, confirm ends it), reload, and start a new session.
+    - Secrets are in sessionStorage only, never in the URL, localStorage or cookies. No horizontal overflow at 390px.
+  - *Bundle:* JS 107.2 KB gzipped (103.5 KB after session 5); CSS 9.0 KB gzipped (7.8 KB). The audience screen's own code is unchanged at 11.9 KB gzipped. The presenter screen's own code is 13.7 KB gzipped, with React and `@backrow/*` external.
 - [ ] **7. Presenter live console.**
-  - Join card (copy link, start/end with confirmation), reaction rates over 5 min, moderation list (answer/restore, hide/restore, NEW tag, dimmed hidden questions).
+  - Join card restyle only (built in session 6), reaction rates over 5 min, moderation list (answer/restore, hide/restore, NEW tag, dimmed hidden questions).
   - Poll control (draft composer → launch → close → new), insights card with auto-refresh, confused alert, collapsible assistant panel, toasts.
   - `reactionWindow.ts` with tests.
 - [ ] **8. Projector and polish.**
@@ -296,3 +328,6 @@ Settled on 2026-12-04. Future sessions should not ask about these again.
 7. **Audience desktop layout** (asked for 2026-12-04, built in session 5):
    - At ≥ 1024px the audience screen is two columns: Questions and Poll on the left, the course assistant as a right-side panel (header, streamed answers, citations, suggested prompts).
    - Below 1024px it stays the Ask AI tab.
+8. **Audience suggested prompts** (approved 2026-12-04, after session 5): keep the three generic starters in a row labelled "Try asking" (gap 9).
+9. **Empty question list** (accepted 2026-12-04): gap 15's settle timer and snapshot baselines, including the reconnect trade-off.
+10. **Presenter scope moved into session 6** (asked for 2026-12-04): session create with the big join code, copy link, and Start/End (End asks for confirmation, since it's final). These were planned for session 7's join card.

@@ -5,3 +5,4 @@ export { ThemeToggle } from "./ThemeToggle";
 export { ToastProvider, useToast } from "./Toast";
 export { Link } from "./Link";
 export { Notice } from "./Notice";
+export { ConfirmDialog } from "./ConfirmDialog";
