@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useReducer, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { lookupSession } from "@backrow/client";
 import { visibleToAudience } from "@backrow/shared";
 import { HTTP_URL } from "../lib/config";
 import { useBackrow } from "../lib/useBackrow";
 import { useActivity } from "../lib/useActivity";
-import { useReducedMotion } from "../lib/motion";
+import { useMediaQuery, useReducedMotion } from "../lib/motion";
 import { checkSession, type Gate } from "../state/gate";
 import { audienceUiReducer, initialAudienceUi, type Tab } from "../state/audienceUi";
+import { finishedAsks } from "../state/assistantThread";
 import { ERROR_TEXT } from "../state/text";
 import { Dots, Link, Notice } from "../components/ui";
 import { AudienceHeader } from "../components/audience/AudienceHeader";
@@ -14,11 +15,15 @@ import { QuestionsPanel } from "../components/audience/QuestionsPanel";
 import { PollPanel } from "../components/audience/PollPanel";
 import { ReactionDock, ReactionFloats } from "../components/audience/Reactions";
 import { TabBar, panelId, tabId } from "../components/audience/TabBar";
-import { Assistant } from "../components/Assistant";
+import { AssistantThread } from "../components/assistant/AssistantThread";
 import "../styles/audience.css";
+import "../styles/assistant.css";
 
 /** Question ages ("3 min ago") refresh this often. */
 const CLOCK_MS = 30_000;
+
+/** At this width and up, the assistant moves from a tab to a side panel. */
+export const WIDE_QUERY = "(min-width: 1024px)";
 
 export function Audience({ code }: { code: string }) {
   // Check the session exists before opening a socket: a /join/<code> link
@@ -74,58 +79,95 @@ function Room({
   askAssistant,
 }: { code: string; assistant: boolean } & Backrow) {
   const reduced = useReducedMotion();
+  const wide = useMediaQuery(WIDE_QUERY);
   const [ui, uiDispatch] = useReducer(audienceUiReducer, initialAudienceUi);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), CLOCK_MS);
     return () => clearInterval(t);
   }, []);
+  useEffect(() => uiDispatch({ type: "wide", wide }), [wide]);
 
   const questions = useMemo(() => visibleToAudience(state.questions), [state.questions]);
-  const activity = useActivity(state.questionsLoaded ? questions : undefined, reduced);
+  const activity = useActivity(state.questionsLoaded ? questions : undefined, state.questionsEpoch, reduced);
   const openPoll = state.poll?.state === "open" ? state.poll.pollId : undefined;
+  const answers = finishedAsks(state.asks);
+  const syncedEpoch = useRef(0);
   useEffect(() => {
     if (!state.questionsLoaded) return;
-    uiDispatch({ type: "sync", questionIds: questions.map((q) => q.questionId), openPoll });
-  }, [questions, openPoll, state.questionsLoaded]);
+    const baseline = state.questionsEpoch !== syncedEpoch.current;
+    syncedEpoch.current = state.questionsEpoch;
+    uiDispatch({ type: "sync", questionIds: questions.map((q) => q.questionId), openPoll, answers, baseline });
+  }, [questions, openPoll, answers, state.questionsLoaded, state.questionsEpoch]);
 
   const general = state.notice?.area === "general" || state.notice?.area === "presenter" ? state.notice : undefined;
   const select = (tab: Tab) => uiDispatch({ type: "tab", tab });
+
+  const top = (
+    <>
+      {state.sessionState === "lobby" && (
+        <p className="aud-banner" role="status">
+          Waiting for the presenter to start the session.
+        </p>
+      )}
+      {general && (
+        <Notice id={general.id} text={ERROR_TEXT[general.code] ?? general.message} onDismiss={() => dispatch({ type: "dismissNotice" })} />
+      )}
+    </>
+  );
+  const questionsPanel = (
+    <QuestionsPanel
+      state={state}
+      questions={questions}
+      dispatch={dispatch}
+      client={client}
+      sort={ui.sort}
+      onSort={(sort) => uiDispatch({ type: "sort", sort })}
+      activity={activity}
+      now={now}
+    />
+  );
+  const assistantThread = (variant: "tab" | "panel") => (
+    <AssistantThread state={state} available={assistant} ask={askAssistant} variant={variant} />
+  );
+
+  if (wide) {
+    return (
+      <div className="aud aud-wide">
+        <AudienceHeader code={code} state={state} />
+        <div className="aud-body">
+          <div className="aud-col">
+            <main className="aud-main">
+              {top}
+              <PollPanel state={state} dispatch={dispatch} client={client} hideEmpty />
+              <h2 className="aud-section">Questions</h2>
+              {questionsPanel}
+            </main>
+            <ReactionFloats bursts={state.bursts} dispatch={dispatch} reduced={reduced} />
+            <ReactionDock state={state} client={client} />
+          </div>
+          <aside className="aud-aside" aria-label="Course assistant">
+            {assistantThread("panel")}
+          </aside>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="aud">
       <AudienceHeader code={code} state={state} />
 
       <main className="aud-main">
-        {state.sessionState === "lobby" && (
-          <p className="aud-banner" role="status">
-            Waiting for the presenter to start the session.
-          </p>
-        )}
-        {general && (
-          <Notice id={general.id} text={ERROR_TEXT[general.code] ?? general.message} onDismiss={() => dispatch({ type: "dismissNotice" })} />
-        )}
-
+        {top}
         <section id={panelId("qa")} role="tabpanel" aria-labelledby={tabId("qa")} hidden={ui.tab !== "qa"}>
-          <QuestionsPanel
-            state={state}
-            questions={questions}
-            dispatch={dispatch}
-            client={client}
-            sort={ui.sort}
-            onSort={(sort) => uiDispatch({ type: "sort", sort })}
-            activity={activity}
-            now={now}
-          />
+          {questionsPanel}
         </section>
         <section id={panelId("poll")} role="tabpanel" aria-labelledby={tabId("poll")} hidden={ui.tab !== "poll"}>
           <PollPanel state={state} dispatch={dispatch} client={client} />
         </section>
         <section id={panelId("ai")} role="tabpanel" aria-labelledby={tabId("ai")} hidden={ui.tab !== "ai"}>
-          {/* The pre-redesign assistant, until session 5 ports it. */}
-          <div className="aud-panel aud-legacy">
-            <Assistant state={state} available={assistant} ask={askAssistant} />
-          </div>
+          {assistantThread("tab")}
         </section>
       </main>
 

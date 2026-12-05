@@ -1,6 +1,6 @@
 # UI redesign plan (apps/web)
 
-Status: **approved; sessions 1–4 done.** See [Decisions](#decisions) and the [Session checklist](#session-checklist).
+Status: **approved; sessions 1–5 done.** See [Decisions](#decisions) and the [Session checklist](#session-checklist).
 
 ## Scope and rules
 
@@ -149,7 +149,7 @@ Features the designs show that the current backend can't support. Each degrades 
    - *Degrade:* chips read "[1] Lecture 04 · p. 3". Expanding a chip shows the document title and page, without a quote.
 8. **"Helpful?" rating.** There is no endpoint. *Degrade:* omitted.
 9. **Suggested questions.** There's no source for audience suggestions.
-   - *Degrade:* omitted for the audience.
+   - *Degrade:* the audience gets three generic starter prompts that work for any course ("What are the main ideas covered so far?"). They are never presented as what the class is asking. (Changed in session 5, when the side panel's spec asked for suggested prompts.)
    - The presenter panel shows the current insights topics as one-tap prompts, but only when they exist.
 10. **Pause and resume.** The lifecycle is lobby → active → closed, one way.
     - *Degrade:* "Start session" (lobby → active).
@@ -163,6 +163,11 @@ Features the designs show that the current backend can't support. Each degrades 
 13. **"Paused. Students see Session ended."** This follows from gap 10: once ended, students see "Session ended", and that is final.
 14. **Taking back an upvote.** The design's upvote toggles, but the server has no way to remove an upvote, and a repeat is `ALREADY_UPVOTED`. Found in session 4.
     - *Degrade:* once you upvote, the button stays pressed. It is still focusable, but pressing it again does nothing.
+15. **Empty question list on join.** The server skips the `questionList` frame when a session has no visible questions (and skips the reaction and poll snapshots when they're empty). So the client can't tell "empty" from "not arrived yet". Found in session 5.
+    - *Degrade:* 1.5 s after joining with no list, the list counts as loaded (`questionsSettled`).
+    - Every full list bumps `questionsEpoch`, and views treat it as a baseline: a list that arrives late never animates or counts as new.
+    - *Cost:* after a reconnect, questions posted during the drop count as seen rather than new.
+    - Always sending the list, even when empty, would remove the timer. That's a backend change, for later.
 
 Not gaps, only mappings:
 - The design's "Access code" field means the creator key when creating a course, or the course id plus course token when attaching an existing one.
@@ -232,9 +237,31 @@ Each session ends with lint, typecheck, test and `build:web` green, a `git commi
     - The tabs are a real tablist: arrow keys, Home and End, one tab stop, and badge text for screen readers.
   - *Also fixed:* the pre-redesign stylesheet now loads before `ui.css`. Its `.card`, `.pill` and `.tag` had been overriding the primitives since session 2, which showed as title-cased tags and white focus rings instead of `--focus`.
   - *Bundle* (production build; one bundle for the whole app, so this is what a student downloads before fonts): JS 101.3 KB gzipped, up from 97.7 KB after session 3; CSS 7.1 KB gzipped, up from 5.9 KB. The audience screen's own code, measured separately with React and `@backrow/*` external (it includes the shared `ui/` primitives and the old assistant), is 27.1 KB minified, 9.9 KB gzipped. `audience.css` is 2.5 KB gzipped.
-- [ ] **5. Audience: Ask AI.**
+- [x] **5. Audience: Ask AI.**
   - `AssistantThread` with thinking dots, streaming caret, citation chips, not-found and failure states, timeout, and the no-course empty state.
   - Shared with the presenter panel. Tests for the thread view model.
+  - *Built:*
+    - The shared `AssistantThread`: privacy note, a thread with "Searching the course material", a streaming caret and styled `[n]` markers.
+    - Citation chips with document and page only. Expanding a chip shows the full title and page, never a quote.
+    - Notes for cut-short, lost-delta and cached answers.
+    - Not-found and refused replies look like notices; failures look like errors, with "Ask again".
+    - A composer that says why it's blocked.
+    - Generic starter prompts (gap 9).
+    - A polite live region that reads whole sentences only.
+    - An Ask AI tab badge for answers that finish while you're on another tab.
+    - Desktop (≥ 1024px): two columns, with the poll (only while one exists) and questions on the left and the assistant panel on the right. No tab bar there, and everything on screen counts as seen.
+    - The old `components/Assistant.tsx` is removed.
+  - *Fixed:*
+    - Badges and new-question animation in sessions that start empty (gap 15). Session 4's test had a seed question, which hid this.
+    - A class name collision: `.aud-left` was both the character counter and the new column. The counter is now `.aud-chars`.
+  - *Verified on dev (headless Edge, 31 checks):*
+    - No course: unavailable in both layouts.
+    - An off-topic question gets the not-found reply, which needs no model call.
+    - A second ask within 10 s is rate limited, and "Ask again" refills the question.
+    - Badge and layout switching.
+    - An answer with a citation chip, at phone and desktop width.
+  - *Bedrock use:* the on-topic question ("What is memoization?") was answered once, in the first run. That run can't tell whether it was generated or served from the cache. Every later run was a cache hit ("served from a saved answer"). Off-topic asks cost one embedding each and no generation. About 10 asks of the course's 200 per day were used.
+  - *Bundle:* JS 103.5 KB gzipped (101.3 KB after session 4); CSS 7.8 KB gzipped (7.1 KB). The audience screen's own code is 33.1 KB minified, 11.9 KB gzipped, with React and `@backrow/*` external. `assistant.css` is 1.4 KB gzipped.
 - [ ] **6. Presenter setup.**
   - Step nav, the Course step (create or attach, drop zone and browse, document rows with status and fail reasons, delete, the "token shown once" panel), the Session step, and "Create session and go live".
   - `presenterFlow.ts` with tests.
@@ -261,3 +288,11 @@ Settled on 2026-12-04. Future sessions should not ask about these again.
    - Empty code boxes use `--line3` borders, for 3:1 contrast.
    - Drifting chips are hidden on screens narrower than 520px.
    - The join button is a real disabled button, not a placeholder span.
+6. **Audience departures from the mockup** (approved 2026-12-04, after session 4):
+   - "Posted anonymously" waits 1.2 s and is dropped on a Q&A error, which puts the draft back.
+   - Upvotes are one-way (gap 14).
+   - The question limit is the server's 500 characters.
+   - The audience screen is a 640px centered column (until session 5's desktop layout).
+7. **Audience desktop layout** (asked for 2026-12-04, built in session 5):
+   - At ≥ 1024px the audience screen is two columns: Questions and Poll on the left, the course assistant as a right-side panel (header, streamed answers, citations, suggested prompts).
+   - Below 1024px it stays the Ask AI tab.

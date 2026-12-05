@@ -82,6 +82,21 @@ describe("Q&A", () => {
     expect(run([server({ type: "questionList", questions: [], upvoted: [] })]).questionsLoaded).toBe(true);
   });
 
+  test("each full list bumps the snapshot epoch", () => {
+    const list = server({ type: "questionList", questions: [q("a")], upvoted: [] });
+    expect(run([list]).questionsEpoch).toBe(1);
+    expect(run([list, list]).questionsEpoch).toBe(2);
+    expect(run([server({ type: "question", ...q("b") })]).questionsEpoch).toBe(0);
+  });
+
+  test("questionsSettled marks an empty session loaded, only once joined", () => {
+    const joined = server({ type: "joined", sessionCode: "ACDEFG", state: "active", role: "audience", memberCount: 1 });
+    expect(run([{ type: "questionsSettled" }]).questionsLoaded).toBe(false);
+    const settled = run([joined, { type: "questionsSettled" }]);
+    expect(settled.questionsLoaded).toBe(true);
+    expect(settled.questionsEpoch).toBe(0);
+  });
+
   test("a question frame inserts new and replaces existing", () => {
     const s = run([
       server({ type: "question", ...q("a") }),

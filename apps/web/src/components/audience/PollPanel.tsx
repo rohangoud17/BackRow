@@ -9,9 +9,11 @@ interface Props {
   state: RoomState;
   dispatch: (a: RoomAction) => void;
   client: React.RefObject<BackrowClient | null>;
+  /** Render nothing when there's no poll (desktop, where the poll sits above the questions). */
+  hideEmpty?: boolean;
 }
 
-export function PollPanel({ state, dispatch, client }: Props) {
+export function PollPanel({ state, dispatch, client, hideEmpty }: Props) {
   const toast = useToast();
   const view = pollView(state.poll, state.results, state.myVote, state.joined);
   const notice = state.notice?.area === "poll" ? state.notice : undefined;
@@ -28,13 +30,15 @@ export function PollPanel({ state, dispatch, client }: Props) {
     prevPoll.current = pollId;
   }, [state.myVote, pollId, toast]);
 
+  if (!view && !notice && hideEmpty) return null;
+
   return (
     <div className="aud-panel">
       {notice && (
         <Notice id={notice.id} text={ERROR_TEXT[notice.code] ?? notice.message} onDismiss={() => dispatch({ type: "dismissNotice" })} />
       )}
       {!view ? (
-        <div className="aud-empty-card">
+        hideEmpty ? null : <div className="aud-empty-card">
           <Icon name="poll" size={28} />
           <p className="aud-empty-title">No poll running right now</p>
           <p className="aud-empty">When the presenter launches one, it shows up here.</p>

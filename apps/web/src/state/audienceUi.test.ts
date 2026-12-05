@@ -7,6 +7,7 @@ import {
   questionAge,
   sortForAudience,
   tabBadge,
+  unseenAnswers,
   unseenQuestions,
   type AudienceUi,
   type AudienceUiAction,
@@ -52,6 +53,20 @@ describe("unseen questions", () => {
   });
 });
 
+describe("snapshot baselines", () => {
+  const base = (ids: string[]): AudienceUiAction => ({ type: "sync", questionIds: ids, baseline: true });
+
+  test("a list that arrives after the empty settle isn't all new", () => {
+    const s = run([sync([]), tab("poll"), base(["a", "b"])]);
+    expect(unseenQuestions(s)).toBe(0);
+  });
+
+  test("a reconnect snapshot counts as seen; later arrivals don't", () => {
+    const s = run([sync(["a"]), tab("poll"), base(["a", "b"]), sync(["a", "b", "c"])]);
+    expect(unseenQuestions(s)).toBe(1);
+  });
+});
+
 describe("new poll badge", () => {
   test("an open poll you haven't looked at is new", () => {
     const s = run([sync([], "p1")]);
@@ -71,6 +86,47 @@ describe("new poll badge", () => {
 
   test("no open poll, no badge", () => {
     expect(tabBadge(run([sync([])]), "poll")).toBeUndefined();
+  });
+});
+
+describe("new answers badge", () => {
+  const answers = (n: number, openPoll?: string): AudienceUiAction => ({ type: "sync", questionIds: [], openPoll, answers: n });
+
+  test("an answer finishing on another tab is new", () => {
+    const s = run([answers(0), answers(1)]);
+    expect(unseenAnswers(s)).toBe(1);
+    expect(tabBadge(s, "ai")).toEqual({ text: "1", label: "1 new answer" });
+  });
+
+  test("opening Ask AI clears it", () => {
+    const s = run([answers(0), answers(2), tab("ai"), tab("qa")]);
+    expect(unseenAnswers(s)).toBe(0);
+  });
+
+  test("plural label", () => {
+    expect(tabBadge(run([answers(2)]), "ai")?.label).toBe("2 new answers");
+  });
+});
+
+describe("wide (desktop) layout", () => {
+  const wide = (w: boolean): AudienceUiAction => ({ type: "wide", wide: w });
+
+  test("everything on screen counts as seen", () => {
+    const s = run([wide(true), sync(["a"], "p1"), sync(["a", "b"], "p1"), { type: "sync", questionIds: ["a", "b"], openPoll: "p1", answers: 3 }]);
+    expect(unseenQuestions(s)).toBe(0);
+    expect(pollIsNew(s)).toBe(false);
+    expect(unseenAnswers(s)).toBe(0);
+  });
+
+  test("narrowing the window doesn't flag what was already seen wide", () => {
+    const s = run([wide(true), sync(["a", "b"], "p1"), { type: "sync", questionIds: ["a", "b"], openPoll: "p1", answers: 2 }, wide(false), tab("poll")]);
+    expect(tabBadge(s, "qa")).toBeUndefined();
+    expect(tabBadge(s, "ai")).toBeUndefined();
+  });
+
+  test("arrivals after narrowing count again", () => {
+    const s = run([wide(true), sync(["a"]), wide(false), tab("ai"), sync(["a", "b"])]);
+    expect(unseenQuestions(s)).toBe(1);
   });
 });
 

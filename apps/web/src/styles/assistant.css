@@ -1,0 +1,184 @@
+/*
+ * Course assistant thread (components/assistant). Used as the audience's Ask
+ * AI tab, the audience's desktop side panel, and later the presenter's panel.
+ * Buttons set their own border, padding and background: the pre-redesign
+ * stylesheet still has a global button rule.
+ */
+
+.asst { display: flex; flex-direction: column; gap: var(--s-3); min-height: 0; }
+
+/* Panel: header, scrolling thread, composer pinned at the bottom. */
+.asst-panel { height: 100%; gap: 0; }
+.asst-panel .asst-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4);
+}
+.asst-panel .asst-composer { padding: var(--s-3) var(--s-4) var(--s-4); border-top: var(--border) solid var(--line); }
+.asst-panel .asst-a { max-width: 100%; }
+.asst-panel .asst-empty { margin: var(--s-4); }
+
+.asst-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px var(--s-4);
+  border-bottom: var(--border) solid var(--line);
+}
+.asst-head-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius);
+  background: var(--asoft);
+  color: var(--atext);
+}
+.asst-title { margin: 0; font-family: var(--font-body); font-size: 16px; font-weight: 700; }
+.asst-sub { margin: 0; font-size: var(--fs-xs); color: var(--t3); }
+
+.asst-note {
+  margin: 0;
+  padding: var(--s-3) 14px;
+  border-radius: var(--radius);
+  background: var(--asoft);
+  color: var(--t2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+/* --- thread --------------------------------------------------------------- */
+
+.asst-thread { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.asst-item { display: flex; flex-direction: column; gap: var(--s-2); }
+
+.asst-q {
+  align-self: flex-end;
+  max-width: 85%;
+  margin: 0;
+  padding: var(--s-3) 14px;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--onprimary);
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.asst-a {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 92%;
+  padding: 14px;
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.asst-a-notice { border-left: 3px solid var(--warn); }
+.asst-a-error { border-left: 3px solid var(--warn); background: var(--osoft); }
+.asst-a-error .asst-text { color: var(--otext2); font-weight: 600; }
+
+.asst-searching { display: flex; align-items: center; gap: var(--s-2); font-size: 14px; color: var(--t3); }
+.asst-searching .dots span { background: currentColor; }
+
+.asst-text {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.asst-mark { color: var(--atext); font-weight: 700; font-size: 0.85em; }
+
+.asst-cites { display: flex; flex-wrap: wrap; gap: 6px; }
+.asst-cite {
+  height: 32px;
+  padding: 0 10px;
+  border: var(--border-strong) solid transparent;
+  border-radius: var(--radius);
+  background: var(--asoft);
+  color: var(--atext2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform var(--dur-press) ease, border-color var(--dur-fast) ease;
+}
+.asst-cite:hover { border-color: var(--line3); }
+.asst-cite.is-open { border-color: var(--primary); }
+.asst-cite:active { transform: scale(0.96); }
+
+.asst-cite-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px var(--s-3);
+  border-left: 3px solid var(--atext);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--t4);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  animation: slideIn 0.3s ease;
+}
+.asst-cite-detail b { color: var(--atext); overflow-wrap: anywhere; }
+
+.asst-small { margin: 0; font-size: var(--fs-xs); color: var(--t3); }
+
+/* --- starters and composer ---------------------------------------------------- */
+
+.asst-starters { display: flex; flex-direction: column; gap: 6px; }
+.asst-starters-label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--t3);
+}
+.asst-starter-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.asst-starter {
+  min-height: 34px;
+  padding: 6px var(--s-3);
+  border: var(--border-strong) solid var(--line3);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--t4);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+  transition: transform var(--dur-press) ease, border-color var(--dur-fast) ease;
+}
+.asst-starter:hover { border-color: var(--ink); }
+.asst-starter:active { transform: scale(0.97); }
+
+.asst-composer { display: flex; flex-direction: column; gap: 6px; }
+.asst-composer-row { display: flex; gap: var(--s-2); }
+.asst-composer-row .input { flex: 1; }
+.asst-hint { font-size: var(--fs-xs); color: var(--t3); }
+
+/* --- no course ---------------------------------------------------------------- */
+
+.asst-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-8) var(--s-5);
+  border: var(--border) dashed var(--line2);
+  border-radius: var(--radius);
+  color: var(--t3);
+  text-align: center;
+}
+.asst-empty-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--ink); }
+.asst-empty-text { margin: 0; max-width: 34ch; font-size: 14px; }

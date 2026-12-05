@@ -30,15 +30,25 @@ export interface AudienceUi {
   openPoll?: string;
   /** The open poll last seen with the Poll tab open. */
   seenPoll?: string;
+  /** Finished assistant answers at the last sync, and how many were seen. */
+  answers: number;
+  seenAnswers: number;
+  /** Desktop layout: Questions, Poll and the assistant are all on screen at once. */
+  wide: boolean;
 }
 
 export type AudienceUiAction =
   | { type: "tab"; tab: Tab }
   | { type: "sort"; sort: Sort }
-  /** Feed the room's current visible questions and open poll. Only once the full list has loaded. */
-  | { type: "sync"; questionIds: string[]; openPoll?: string };
+  | { type: "wide"; wide: boolean }
+  /**
+   * Feed the room's current visible questions, open poll and finished answers,
+   * once the list is known. `baseline` marks a fresh server snapshot (after a
+   * join or reconnect): its questions count as seen, not as new arrivals.
+   */
+  | { type: "sync"; questionIds: string[]; openPoll?: string; answers?: number; baseline?: boolean };
 
-export const initialAudienceUi: AudienceUi = { tab: "qa", sort: "top", known: [] };
+export const initialAudienceUi: AudienceUi = { tab: "qa", sort: "top", known: [], answers: 0, seenAnswers: 0, wide: false };
 
 export function audienceUiReducer(s: AudienceUi, a: AudienceUiAction): AudienceUi {
   switch (a.type) {
@@ -46,26 +56,39 @@ export function audienceUiReducer(s: AudienceUi, a: AudienceUiAction): AudienceU
       return look({ ...s, tab: a.tab });
     case "sort":
       return { ...s, sort: a.sort };
+    case "wide":
+      return look({ ...s, wide: a.wide });
     case "sync":
-      return look({ ...s, known: a.questionIds, openPoll: a.openPoll, seen: s.seen ?? a.questionIds });
+      return look({
+        ...s,
+        known: a.questionIds,
+        openPoll: a.openPoll,
+        seen: !s.seen ? a.questionIds : a.baseline ? [...new Set([...s.seen, ...a.questionIds])] : s.seen,
+        answers: a.answers ?? s.answers,
+      });
   }
 }
 
-/** Whatever is on the open tab counts as seen. */
+/** Whatever is on screen counts as seen: the open tab, or everything on desktop. */
 function look(s: AudienceUi): AudienceUi {
+  if (s.wide) return { ...s, seen: s.seen && s.known, seenPoll: s.openPoll, seenAnswers: s.answers };
   if (s.tab === "qa" && s.seen) return { ...s, seen: s.known };
   if (s.tab === "poll") return { ...s, seenPoll: s.openPoll };
+  if (s.tab === "ai") return { ...s, seenAnswers: s.answers };
   return s;
 }
 
 export function unseenQuestions(s: AudienceUi): number {
-  if (!s.seen || s.tab === "qa") return 0;
+  if (!s.seen || s.wide || s.tab === "qa") return 0;
   const seen = new Set(s.seen);
   return s.known.filter((id) => !seen.has(id)).length;
 }
 
 export const pollIsNew = (s: AudienceUi): boolean =>
-  s.tab !== "poll" && s.openPoll !== undefined && s.openPoll !== s.seenPoll;
+  !s.wide && s.tab !== "poll" && s.openPoll !== undefined && s.openPoll !== s.seenPoll;
+
+export const unseenAnswers = (s: AudienceUi): number =>
+  s.wide || s.tab === "ai" ? 0 : Math.max(0, s.answers - s.seenAnswers);
 
 /** Badge text per tab, or undefined for none. */
 export function tabBadge(s: AudienceUi, tab: Tab): { text: string; label: string } | undefined {
@@ -75,6 +98,10 @@ export function tabBadge(s: AudienceUi, tab: Tab): { text: string; label: string
     return { text: n > 99 ? "99+" : String(n), label: `${n} new` };
   }
   if (tab === "poll" && pollIsNew(s)) return { text: "New", label: "new poll" };
+  if (tab === "ai") {
+    const n = unseenAnswers(s);
+    if (n) return { text: String(n), label: n === 1 ? "1 new answer" : `${n} new answers` };
+  }
   return undefined;
 }
 

@@ -7,7 +7,7 @@
  */
 import { useEffect, useReducer, useRef } from "react";
 import { BackrowClient, getOrCreateClientId, REACTION_COUNT } from "@backrow/client";
-import { initialRoom, roomReducer } from "../state/room";
+import { initialRoom, QUESTIONS_SETTLE_MS, roomReducer } from "../state/room";
 import { WS_URL } from "./config";
 
 export type Join =
@@ -43,6 +43,15 @@ export function useBackrow(join: Join | undefined) {
     };
     // `key` captures everything about `join` that should reconnect.
   }, [key]);
+
+  // The server skips the question list when a session has none, so once
+  // joined, give it a moment and then treat the (empty) list as loaded.
+  const settle = state.joined && !state.questionsLoaded;
+  useEffect(() => {
+    if (!settle) return;
+    const t = setTimeout(() => dispatch({ type: "questionsSettled" }), QUESTIONS_SETTLE_MS);
+    return () => clearTimeout(t);
+  }, [settle]);
 
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   useEffect(() => () => timers.current.forEach(clearTimeout), []);

@@ -93,8 +93,8 @@
 .aud-composer { display: flex; flex-direction: column; gap: 6px; }
 .aud-composer-row { display: flex; gap: var(--s-2); }
 .aud-composer-row .input { flex: 1; }
-.aud-left { align-self: flex-end; font-size: var(--fs-xs); color: var(--t3); }
-.aud-left.is-low { color: var(--otext); font-weight: 600; }
+.aud-chars { align-self: flex-end; font-size: var(--fs-xs); color: var(--t3); }
+.aud-chars.is-low { color: var(--otext); font-weight: 600; }
 
 .aud-sort { display: flex; gap: 6px; }
 .aud-sort-btn {
@@ -343,8 +343,36 @@
   animation: pop 0.4s ease;
 }
 
-/* The pre-redesign assistant inside the Ask AI tab (until session 5). */
-.aud-legacy .card { margin: 0; }
+/* --- desktop: two columns (≥ 1024px, Audience.tsx WIDE_QUERY) ---------------- */
+
+.aud.aud-wide { max-width: 1320px; }
+.aud-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 440px);
+}
+.aud-col { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.aud-wide .aud-main { padding: var(--s-5) var(--s-6); gap: var(--s-4); }
+.aud-wide .aud-dock { padding: var(--s-2) var(--s-6); }
+.aud-wide .aud-floats { bottom: 60px; }
+.aud-aside {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-left: var(--border) solid var(--line);
+}
+.aud-section {
+  margin: var(--s-1) 0 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--t2);
+}
+:root:has(.aud-wide) .toast-region { bottom: 84px; }
 
 /* --- gate screens ---------------------------------------------------------- */
 

@@ -88,7 +88,7 @@ export function QuestionsPanel({ state, questions, dispatch, client, sort, onSor
           </Button>
         </div>
         {draft && (
-          <span id="q-left" className={`aud-left${left <= 50 ? " is-low" : ""}`}>
+          <span id="q-left" className={`aud-chars${left <= 50 ? " is-low" : ""}`}>
             {left} characters left
           </span>
         )}

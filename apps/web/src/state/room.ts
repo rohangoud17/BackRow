@@ -93,8 +93,14 @@ export interface RoomState {
 
   questions: Question[];
   upvoted: string[];
-  /** The server's full question list has arrived (it's sent on every join). */
+  /**
+   * The question list is known. The server sends a full list after each join,
+   * but skips it when there are no questions, so an empty session is marked
+   * loaded by `questionsSettled` (a timer after joining) instead.
+   */
   questionsLoaded: boolean;
+  /** Bumped by every full list: a snapshot, which views treat as a new baseline rather than as activity. */
+  questionsEpoch: number;
 
   poll?: Poll;
   results?: PollResults;
@@ -123,6 +129,7 @@ export const initialRoom = (reactionCount: number): RoomState => ({
   questions: [],
   upvoted: [],
   questionsLoaded: false,
+  questionsEpoch: 0,
   reactionTotals: new Array(reactionCount).fill(0),
   bursts: [],
   asks: [],
@@ -140,8 +147,13 @@ export type RoomAction =
   | { type: "askTimedOut"; requestId: string }
   | { type: "upvoted"; questionId: string }
   | { type: "burstDone"; id: number }
+  /** No question list arrived soon after joining: the session has no visible questions. */
+  | { type: "questionsSettled" }
   | { type: "assistantUnavailable" }
   | { type: "dismissNotice" };
+
+/** How long after joining an absent question list means "no questions". */
+export const QUESTIONS_SETTLE_MS = 1500;
 
 /** At most this many floating emoji at once, so a busy room can't flood the DOM. */
 export const MAX_BURSTS = 24;
@@ -203,6 +215,9 @@ export function roomReducer(state: RoomState, action: RoomAction): RoomState {
     case "assistantUnavailable":
       return { ...state, assistantUnavailable: true };
 
+    case "questionsSettled":
+      return state.joined && !state.questionsLoaded ? { ...state, questionsLoaded: true } : state;
+
     case "dismissNotice":
       return { ...state, notice: undefined };
 
@@ -246,7 +261,13 @@ function onServer(state: RoomState, m: ServerMessage): RoomState {
       };
 
     case "questionList":
-      return { ...state, questions: m.questions, upvoted: m.upvoted, questionsLoaded: true };
+      return {
+        ...state,
+        questions: m.questions,
+        upvoted: m.upvoted,
+        questionsLoaded: true,
+        questionsEpoch: state.questionsEpoch + 1,
+      };
 
     case "question": {
       const q: Question = {
