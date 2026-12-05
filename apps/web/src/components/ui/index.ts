@@ -3,3 +3,4 @@ export { Button, IconButton, type ButtonVariant, type ButtonSize } from "./Butto
 export { Tag, Pill, Card, TextField, Dots, Caret, Bar, VisuallyHidden, type Tone } from "./bits";
 export { ThemeToggle } from "./ThemeToggle";
 export { ToastProvider, useToast } from "./Toast";
+export { Link } from "./Link";

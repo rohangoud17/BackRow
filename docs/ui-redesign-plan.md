@@ -1,6 +1,6 @@
 # UI redesign plan (apps/web)
 
-Status: **approved; sessions 1–2 done.** See [Decisions](#decisions) and the [Session checklist](#session-checklist).
+Status: **approved; sessions 1–3 done.** See [Decisions](#decisions) and the [Session checklist](#session-checklist).
 
 ## Scope and rules
 
@@ -207,9 +207,14 @@ Each session ends with lint, typecheck, test and `build:web` green, a `git commi
   - Style guide screen.
   - Contrast unit test.
   - `uqr` installed. Its bundle size is measured in session 8, when the QR code is built (until something imports it, it isn't in the bundle).
-- [ ] **3. Home.**
+- [x] **3. Home.**
   - Code boxes with the lock animation, parallax starfield, ambient chips, click bursts, join gate (`lookupSession`), error states.
   - Tests for code cleaning and the gate flow.
+  - *Differences from the mockup, and why:*
+    - Typing a look-alike character (O/0, I/1/L, S/5, B/8, Z/2) shows a hint rather than being dropped silently, since codes never use them.
+    - Empty boxes use `--line3`, not `--line2`, so the control's border meets 3:1.
+    - On screens narrower than 520px, the drifting chips are hidden: they covered the footer and ran off the right edge.
+    - The join button stays a real (disabled) button rather than a placeholder span.
 - [ ] **4. Audience: Questions, Poll, reactions.**
   - Header, tab bar with badges, composer with character count, Top/Newest sort, question cards (slide-in, count pop, "Answered in class", age).
   - Poll voting card, reaction dock and floats, toasts.

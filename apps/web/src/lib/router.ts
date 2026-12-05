@@ -42,3 +42,20 @@ export function useRoute(dev = false): Route {
   }, [dev]);
   return route;
 }
+
+export interface ClickLike {
+  button: number;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+  defaultPrevented: boolean;
+}
+
+/**
+ * Should an in-app link handle this click itself? Only a plain left click:
+ * Ctrl/⌘/Shift/Alt-clicks and middle clicks keep the browser's behavior
+ * (new tab, new window, download).
+ */
+export const isPlainClick = (e: ClickLike): boolean =>
+  !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;

@@ -1,5 +1,14 @@
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
+// Global styles first: each screen imports its own stylesheet, and those must
+// come after these in the bundle so they win ties with the primitives.
+import "./styles/fonts.css";
+import "./styles/tokens.css";
+import "./styles/base.css";
+import "./styles/motion.css";
+import "./styles/ui.css";
+// The pre-redesign styles, kept until each screen is ported (sessions 3–7).
+import "./styles.css";
 import { useRoute, navigate } from "./lib/router";
 import { configError } from "./lib/config";
 import { ThemeProvider } from "./theme/ThemeProvider";
@@ -9,13 +18,6 @@ import { Home } from "./screens/Home";
 import { Audience } from "./screens/Audience";
 import { Presenter } from "./screens/Presenter";
 import { Projector } from "./screens/Projector";
-import "./styles/fonts.css";
-import "./styles/tokens.css";
-import "./styles/base.css";
-import "./styles/motion.css";
-import "./styles/ui.css";
-// The pre-redesign styles, kept until each screen is ported (sessions 3–7).
-import "./styles.css";
 
 // Vite replaces import.meta.env.DEV with `false` in production, so this branch
 // and the dynamic import inside it are dropped from the production bundle.

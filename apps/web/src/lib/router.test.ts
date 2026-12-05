@@ -1,4 +1,4 @@
-import { parseRoute } from "./router";
+import { isPlainClick, parseRoute } from "./router";
 
 describe("parseRoute", () => {
   test("the public routes", () => {
@@ -19,5 +19,18 @@ describe("parseRoute", () => {
     expect(parseRoute("/present/screen/extra")).toEqual({ name: "notFound" });
     expect(parseRoute("/join")).toEqual({ name: "notFound" });
     expect(parseRoute("/join/a/b")).toEqual({ name: "notFound" });
+  });
+});
+
+describe("isPlainClick", () => {
+  const click = { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, defaultPrevented: false };
+  test("a plain left click is handled in-app", () => {
+    expect(isPlainClick(click)).toBe(true);
+  });
+  test.each(["metaKey", "ctrlKey", "shiftKey", "altKey", "defaultPrevented"] as const)("%s leaves it to the browser", (k) => {
+    expect(isPlainClick({ ...click, [k]: true })).toBe(false);
+  });
+  test("a middle click leaves it to the browser", () => {
+    expect(isPlainClick({ ...click, button: 1 })).toBe(false);
   });
 });
