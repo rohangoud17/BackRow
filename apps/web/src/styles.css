@@ -1,29 +1,18 @@
-:root {
-  --bg: #f6f7f9;
-  --card: #ffffff;
-  --ink: #111827;
-  --muted: #6b7280;
-  --line: #e5e7eb;
-  --brand: #2563eb;
-  --brand-ink: #ffffff;
-  --ok: #059669;
-  --warn: #d97706;
-  --bad: #dc2626;
-  --radius: 12px;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: var(--ink);
-  background: var(--bg);
-  line-height: 1.45;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f1115;
-    --card: #181b21;
-    --ink: #e5e7eb;
-    --muted: #9ca3af;
-    --line: #2a2f38;
-    --brand: #3b82f6;
-  }
+/*
+ * Pre-redesign styles, kept only until each screen is ported (redesign
+ * sessions 3–7), then deleted. The old variable names are aliased onto the
+ * new design tokens (styles/tokens.css) so the unported screens follow the
+ * theme toggle instead of fighting it. --bg, --ink, --line, --warn and
+ * --radius come straight from the tokens.
+ */
+.br-dark,
+.br-light {
+  --card: var(--surface);
+  --muted: var(--t3);
+  --brand: var(--primary);
+  --brand-ink: var(--onprimary);
+  --ok: var(--live);
+  --bad: var(--danger);
 }
 
 * { box-sizing: border-box; }

@@ -1,6 +1,11 @@
 /**
- * Three routes don't need a router library. Path-based (with the Pages
- * `_redirects` SPA fallback), so a join link is a plain /join/ABCDEF URL.
+ * A handful of routes doesn't need a router library. Path-based (with the
+ * Pages `_redirects` SPA fallback), so a join link is a plain /join/ABCDEF URL.
+ *
+ * `/dev/styleguide` is a route only when `dev` is true. main.tsx passes
+ * `import.meta.env.DEV`, which Vite replaces with `false` in a production
+ * build, so there the path is simply "not found" and the style guide's code
+ * is never bundled.
  */
 import { useEffect, useState } from "react";
 
@@ -8,12 +13,16 @@ export type Route =
   | { name: "home" }
   | { name: "join"; code: string }
   | { name: "present" }
+  | { name: "projector" }
+  | { name: "styleguide" }
   | { name: "notFound" };
 
-export function parseRoute(pathname: string): Route {
+export function parseRoute(pathname: string, dev = false): Route {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/") return { name: "home" };
   if (path === "/present") return { name: "present" };
+  if (path === "/present/screen") return { name: "projector" };
+  if (dev && path === "/dev/styleguide") return { name: "styleguide" };
   const join = /^\/join\/([^/]+)$/.exec(path);
   if (join) return { name: "join", code: decodeURIComponent(join[1]).toUpperCase() };
   return { name: "notFound" };
@@ -24,12 +33,12 @@ export function navigate(path: string): void {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-export function useRoute(): Route {
-  const [route, setRoute] = useState(() => parseRoute(window.location.pathname));
+export function useRoute(dev = false): Route {
+  const [route, setRoute] = useState(() => parseRoute(window.location.pathname, dev));
   useEffect(() => {
-    const onPop = () => setRoute(parseRoute(window.location.pathname));
+    const onPop = () => setRoute(parseRoute(window.location.pathname, dev));
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, []);
+  }, [dev]);
   return route;
 }

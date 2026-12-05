@@ -1,6 +1,6 @@
 # UI redesign plan (apps/web)
 
-Status: **plan, awaiting approval** (session 1 of 8). No code has changed yet.
+Status: **approved; sessions 1–2 done.** See [Decisions](#decisions) and the [Session checklist](#session-checklist).
 
 ## Scope and rules
 
@@ -200,13 +200,13 @@ It needs the session code, which is public because it's on the screen anyway:
 Each session ends with lint, typecheck, test and `build:web` green, a `git commit -s`, and a short report.
 
 - [x] **1. Plan.** This document. Design files moved to `docs/design/`.
-- [ ] **2. Foundations.**
+- [x] **2. Foundations.**
   - Token files, fonts (once approved), base, motion, `ThemeProvider` and toggle, `ToastProvider`.
   - The `ui/` primitives and the icon registry.
   - Router: `/present/screen`, plus `/dev/styleguide` (dev only, verified absent from the production build).
   - Style guide screen.
   - Contrast unit test.
-  - `uqr` installed, with its bundle size recorded here.
+  - `uqr` installed. Its bundle size is measured in session 8, when the QR code is built (until something imports it, it isn't in the bundle).
 - [ ] **3. Home.**
   - Code boxes with the lock animation, parallax starfield, ambient chips, click bursts, join gate (`lookupSession`), error states.
   - Tests for code cleaning and the gate flow.
@@ -226,13 +226,16 @@ Each session ends with lint, typecheck, test and `build:web` green, a `git commi
   - Poll control (draft composer → launch → close → new), insights card with auto-refresh, confused alert, collapsible assistant panel, toasts.
   - `reactionWindow.ts` with tests.
 - [ ] **8. Projector and polish.**
-  - Projector: handshake and fallback, QR, top questions, poll bars, Questions/Poll/Auto, its own theme, large floats.
+  - Projector: handshake and fallback, QR (record `uqr`'s gzipped bundle cost here, budget ≤ 8 KB), top questions, poll bars, Questions/Poll/Auto, its own theme, large floats.
   - Then an accessibility pass in both themes (axe in headless Edge, keyboard-only walkthrough, reduced motion).
   - An end-to-end run against dev: audience + presenter + projector.
   - README and architecture doc updates, and a final gaps review.
 
-## Open decisions for you
+## Decisions
 
-1. Self-host Barlow via `@fontsource` (recommended), or use a system font stack.
-2. The reaction labels and icons in gap 2.
-3. Keep or drop the decorative ambient chips on Home.
+Settled on 2026-12-04. Future sessions should not ask about these again.
+
+1. **Fonts.** Barlow and Barlow Condensed are self-hosted via `@fontsource` (OFL-1.1). Approved as built: latin subset, only the weights the screens use.
+2. **Reactions.** The six backend reactions use the labels Got it, Love it, Funny, Interesting, Nice one and Confused. They are drawn as stroke icons, not emoji. Approved as built. The backend indices and their order are unchanged.
+3. **Home drifting chips.** Kept. They are decorative, `aria-hidden`, generic example questions that never claim to be live, and they are off under `prefers-reduced-motion`.
+4. **`uqr` size check.** Moved to session 8, where the QR code is built.

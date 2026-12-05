@@ -1,0 +1,87 @@
+/*
+ * Keyframes from the design references, named as there. Screens apply them;
+ * base.css turns them all off under prefers-reduced-motion.
+ */
+
+/* Home: ambient question chips drifting up. */
+@keyframes drift {
+  0% { transform: translateY(40px); opacity: 0; }
+  12% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(-520px); opacity: 0; }
+}
+
+/* Home: click bursts. Projector/audience floats use floatUp / riseLg. */
+@keyframes rise {
+  0% { transform: translate(-50%, 0) scale(0.5); opacity: 0; }
+  12% { opacity: 1; transform: translate(-50%, -24px) scale(1.15); }
+  100% { transform: translate(-50%, -300px) scale(1); opacity: 0; }
+}
+
+@keyframes riseLg {
+  0% { transform: translateY(0) scale(0.5); opacity: 0; }
+  10% { opacity: 1; transform: translateY(-30px) scale(1.2); }
+  100% { transform: translateY(-640px) scale(1); opacity: 0; }
+}
+
+@keyframes floatUp {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  15% { opacity: 1; transform: translateY(-20px) scale(1.15); }
+  100% { transform: translateY(-260px) scale(1); opacity: 0; }
+}
+
+@keyframes caret {
+  50% { opacity: 0; }
+}
+
+@keyframes lock {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pulse-color, var(--live)) 60%, transparent); }
+  70% { box-shadow: 0 0 0 10px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@keyframes slideIn {
+  from { transform: translateY(-12px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes slideInX {
+  from { transform: translateX(40px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes slideLeft {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+@keyframes toastIn {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes dots {
+  0%, 80%, 100% { opacity: 0.25; }
+  40% { opacity: 1; }
+}
+
+@keyframes grow {
+  from { width: 0; }
+}
