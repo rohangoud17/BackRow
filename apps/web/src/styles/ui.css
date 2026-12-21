@@ -15,6 +15,18 @@
 .center p { color: var(--t2); }
 .center-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); justify-content: center; }
 
+/* The Backrow wordmark, in the Home and About headers. */
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 24px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+@media (max-width: 520px) {
+  .wordmark { font-size: 20px; letter-spacing: 0.16em; }
+}
+
 /* --- buttons ------------------------------------------------------------ */
 
 .btn {

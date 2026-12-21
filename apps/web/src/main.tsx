@@ -17,6 +17,7 @@ import { Button, Dots, ErrorBoundary, ToastProvider } from "./components/ui";
 // the presenter console, and the projector (one machine per room) stays out
 // of everyone else's bundle.
 const Home = lazy(() => import("./screens/Home").then((m) => ({ default: m.Home })));
+const About = lazy(() => import("./screens/About").then((m) => ({ default: m.About })));
 const Audience = lazy(() => import("./screens/Audience").then((m) => ({ default: m.Audience })));
 const Presenter = lazy(() => import("./screens/Presenter").then((m) => ({ default: m.Presenter })));
 const Projector = lazy(() => import("./screens/Projector").then((m) => ({ default: m.Projector })));
@@ -63,6 +64,9 @@ function Screen({ route }: { route: ReturnType<typeof useRoute> }) {
       </Suspense>
     );
   }
+  // The about page is static: it talks to no backend, so it works even where
+  // the stack outputs aren't configured.
+  if (route.name === "about") return <About />;
   if (missing) {
     return (
       <main className="center">
