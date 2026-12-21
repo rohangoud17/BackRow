@@ -1,0 +1,96 @@
+<!doctype html>
+<!--
+  Source of apps/web/public/og-image.png, the link-preview image (Open Graph)
+  for email, Slack and the like. Dark theme tokens and fonts from apps/web.
+  To regenerate, from the repo root, with Microsoft Edge or Chrome:
+    msedge --headless --hide-scrollbars --window-size=1200,630 \
+      --screenshot=apps/web/public/og-image.png docs/design/og-image.html
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Backrow link preview</title>
+    <style>
+      @font-face {
+        font-family: "Barlow Condensed";
+        font-weight: 700;
+        src: url("../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Barlow";
+        font-weight: 600;
+        src: url("../../node_modules/@fontsource/barlow/files/barlow-latin-600-normal.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Barlow";
+        font-weight: 400;
+        src: url("../../node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2") format("woff2");
+      }
+      html, body { margin: 0; }
+      body {
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        box-sizing: border-box;
+        padding: 72px 80px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background: #000000;
+        color: #ffffff;
+        font-family: "Barlow", sans-serif;
+        background-image: radial-gradient(rgba(255, 255, 255, 0.28) 1px, transparent 1.5px);
+        background-size: 97px 97px;
+      }
+      .brand { display: flex; align-items: center; gap: 16px; }
+      .mark {
+        font-family: "Barlow Condensed", sans-serif;
+        font-weight: 700;
+        font-size: 34px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0;
+        max-width: 15ch;
+        font-family: "Barlow Condensed", sans-serif;
+        font-weight: 700;
+        font-size: 104px;
+        line-height: 0.92;
+        letter-spacing: 0.01em;
+      }
+      p {
+        margin: 0;
+        max-width: 34em;
+        font-size: 28px;
+        line-height: 1.35;
+        color: rgba(255, 255, 255, 0.76);
+      }
+      .live {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 600;
+        font-size: 20px;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.76);
+      }
+      .dot { width: 12px; height: 12px; border-radius: 50%; background: #2bd67b; }
+      .top { display: flex; justify-content: space-between; align-items: center; }
+    </style>
+  </head>
+  <body>
+    <div class="top">
+      <div class="brand">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 18h16M6 14h12M8 10h8M10 6h4" />
+        </svg>
+        <span class="mark">Backrow</span>
+      </div>
+      <span class="live"><span class="dot"></span>Live Q&amp;A and polls</span>
+    </div>
+    <h1>Every question in your lecture, answered.</h1>
+    <p>Live Q&amp;A and polls for lectures, plus an AI assistant that answers only from your course materials, with citations.</p>
+  </body>
+</html>

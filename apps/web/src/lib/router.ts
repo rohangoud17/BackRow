@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 
 export type Route =
   | { name: "home" }
+  | { name: "about" }
   | { name: "join"; code: string }
   | { name: "present" }
   | { name: "projector" }
@@ -20,6 +21,7 @@ export type Route =
 export function parseRoute(pathname: string, dev = false): Route {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/") return { name: "home" };
+  if (path === "/about") return { name: "about" };
   if (path === "/present") return { name: "present" };
   if (path === "/present/screen") return { name: "projector" };
   if (dev && path === "/dev/styleguide") return { name: "styleguide" };

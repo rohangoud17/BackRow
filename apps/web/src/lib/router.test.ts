@@ -3,6 +3,8 @@ import { isPlainClick, parseRoute } from "./router";
 describe("parseRoute", () => {
   test("the public routes", () => {
     expect(parseRoute("/")).toEqual({ name: "home" });
+    expect(parseRoute("/about")).toEqual({ name: "about" });
+    expect(parseRoute("/about/")).toEqual({ name: "about" });
     expect(parseRoute("/present")).toEqual({ name: "present" });
     expect(parseRoute("/present/")).toEqual({ name: "present" });
     expect(parseRoute("/present/screen")).toEqual({ name: "projector" });
@@ -19,6 +21,8 @@ describe("parseRoute", () => {
     expect(parseRoute("/present/screen/extra")).toEqual({ name: "notFound" });
     expect(parseRoute("/join")).toEqual({ name: "notFound" });
     expect(parseRoute("/join/a/b")).toEqual({ name: "notFound" });
+    expect(parseRoute("/about/team")).toEqual({ name: "notFound" });
+    expect(parseRoute("/About")).toEqual({ name: "notFound" });
   });
 });
 

@@ -54,12 +54,15 @@ export function Home() {
 
       <header className="home-head">
         <span className="wordmark">Backrow</span>
-        <div className="home-actions">
+        <nav className="home-actions" aria-label="Site">
+          <Link to="/about" className="home-about">
+            About
+          </Link>
           <ThemeToggle />
           <Link to="/present" className="btn btn-outline btn-caps home-present">
             I'm presenting
           </Link>
-        </div>
+        </nav>
       </header>
 
       <main className="home-main">

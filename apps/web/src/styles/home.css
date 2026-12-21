@@ -89,13 +89,6 @@
   padding: var(--s-6) var(--s-8);
   pointer-events: none;
 }
-.wordmark {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 24px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-}
 .home-actions {
   display: flex;
   align-items: center;
@@ -103,6 +96,20 @@
   pointer-events: auto;
 }
 .home-actions .icon-btn { background: transparent; }
+.home-about {
+  display: inline-flex;
+  align-items: center;
+  height: var(--tap);
+  padding: 0 var(--s-2);
+  color: var(--t2);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: color var(--dur-fast) ease;
+}
+.home-about:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 .home-present {
   height: var(--tap);
   padding: 0 18px;
@@ -283,8 +290,9 @@
 
 @media (max-width: 520px) {
   .home-head { padding: var(--s-4); gap: var(--s-2); }
-  .wordmark { font-size: 20px; letter-spacing: 0.16em; }
-  .home-present { padding: 0 var(--s-3); letter-spacing: 0.08em; }
+  .home-actions { gap: 6px; }
+  .home-present { padding: 0 10px; font-size: 13px; letter-spacing: 0.06em; }
+  .home-about { padding: 0 var(--s-1); font-size: 13px; letter-spacing: 0.06em; }
   /* Too narrow for chips to drift beside the content without covering it. */
   .ambient-chip { display: none; }
   .home-main { gap: var(--s-6); padding: var(--s-4) var(--s-4) var(--s-8); }
@@ -292,4 +300,11 @@
   .code-box { height: 72px; font-size: 36px; }
   .code-caret { height: 34px; }
   .home-foot { gap: 8px 16px; letter-spacing: 0.12em; }
+}
+
+/* Room for the About link beside the actions on 360px phones. */
+@media (max-width: 400px) {
+  .home-head .wordmark { font-size: 18px; letter-spacing: 0.1em; }
+  .home-actions { gap: 4px; }
+  .home-present { padding: 0 var(--s-2); }
 }
